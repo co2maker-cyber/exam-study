@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>서브넷 마스크 연습장</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --sunk:#eef0f4; --text:#1d2330; --muted:#6b7280; --line:#e3e6eb;
+  --primary:#3b5bdb; --primary-soft:#e8edff; --good:#1f9d55; --good-soft:#e3f6ea; --bad:#d93838; --bad-soft:#fde8e8;
+  --net:#3b5bdb; --host:#c2410c;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"D2Coding",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12151c; --card:#1b1f29; --sunk:#161a23; --text:#e6e8ee; --muted:#9aa1ad; --line:#2c3240;
+  --primary:#7b93ff; --primary-soft:#232b48; --good:#4ccb7f; --good-soft:#17301f; --bad:#ff6b6b; --bad-soft:#3a1c1f;
+  --net:#8ea2ff; --host:#fb923c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151c; --card:#1b1f29; --sunk:#161a23; --text:#e6e8ee; --muted:#9aa1ad; --line:#2c3240;
+  --primary:#7b93ff; --primary-soft:#232b48; --good:#4ccb7f; --good-soft:#17301f; --bad:#ff6b6b; --bad-soft:#3a1c1f;
+  --net:#8ea2ff; --host:#fb923c; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.6;font-size:15px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.top{background:var(--card);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:12px;padding:12px 0;flex-wrap:wrap}
+.xnav{display:flex;gap:4px;flex-wrap:wrap;width:100%;font-size:13px}
+.xnav a{color:var(--muted);text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid var(--line)}
+.xnav a:hover{color:inherit}.xnav a.on{color:inherit;font-weight:700}
+.top h1{margin:0;font-size:19px}
+.top p{margin:0;color:var(--muted);font-size:13px}
+.sp{flex:1}
+.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--sunk);color:var(--muted);font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:5px 12px;font-size:13px;color:var(--muted)}
+.seg button.on{background:var(--primary-soft);color:var(--primary);font-weight:700}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;padding:16px 0 40px;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.tasks{display:flex;flex-direction:column;gap:6px;padding:10px}
+.tasks h2{font-size:14px;margin:4px 6px 4px;color:var(--muted);font-weight:600}
+.task{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:10px;padding:7px 8px}
+.task:hover{background:var(--sunk)}
+.task.on{border-color:var(--primary);background:var(--primary-soft)}
+.task .no{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--sunk);color:var(--muted);font-variant-numeric:tabular-nums}
+.task.done .no{background:var(--good);color:#fff}
+.task .nm{flex:1;font-size:14px;min-width:0}
+.dots{display:flex;gap:3px;flex:none}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dots i.f{background:var(--good)}
+@media (max-width:820px){
+  .tasks{flex-direction:row;flex-wrap:wrap;gap:6px}
+  .tasks h2{width:100%}
+  .task{width:auto;border-color:var(--line);padding:5px 9px}
+  .task .dots{display:none}
+}
+.qhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.qhead h2{margin:0;font-size:18px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.q{font-size:17px;margin:14px 0 16px;line-height:1.7}
+.q code,.mono{font-family:var(--mono)}
+.q code{background:var(--sunk);padding:1px 6px;border-radius:6px;font-size:.95em;white-space:nowrap}
+.fields{display:grid;gap:10px}
+.field{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center}
+@media (max-width:520px){.field{grid-template-columns:minmax(0,1fr);gap:4px}}
+.field label{font-size:14px;color:var(--muted)}
+.field input{width:100%;max-width:280px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-family:var(--mono);font-size:16px}
+.field input:focus{outline:2px solid var(--primary);outline-offset:-1px;border-color:transparent}
+.field.ok input{border-color:var(--good);background:var(--good-soft)}
+.field.ng input{border-color:var(--bad);background:var(--bad-soft)}
+.field .fix{font-family:var(--mono);font-size:14px;color:var(--good);margin-top:2px}
+.choices{display:flex;gap:8px;flex-wrap:wrap}
+.choices button{min-width:56px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.choices button.sel{border-color:var(--primary);background:var(--primary-soft);color:var(--primary);font-weight:700}
+.choices button.right{border-color:var(--good);background:var(--good-soft);color:var(--good);font-weight:700}
+.choices button.wrong{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.btn{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
+.btn:disabled{opacity:.5;cursor:default}
+.result{margin-top:16px;border-radius:12px;padding:12px 14px}
+.result.ok{background:var(--good-soft)}
+.result.ng{background:var(--bad-soft)}
+.result b.t{display:block;margin-bottom:6px}
+.result.ok b.t{color:var(--good)}.result.ng b.t{color:var(--bad)}
+.expl{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.expl h3{font-size:14px;margin:0 0 6px}
+.expl ol{margin:0;padding-left:20px}
+.expl li{margin:3px 0}
+.bin{font-family:var(--mono);background:var(--sunk);border-radius:10px;padding:10px 12px;margin:8px 0;overflow-x:auto;white-space:pre;font-size:13.5px;line-height:1.7}
+.bin2{white-space:normal;display:grid;gap:6px}
+.bin2 .br{display:grid;grid-template-columns:170px auto;gap:10px;align-items:baseline}
+.bin2 .lb{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:13px;color:var(--muted)}
+.bin2 .dec{font-family:var(--mono);color:var(--text)}
+.bin2 .bits{white-space:nowrap}
+@media (max-width:640px){.bin2 .br{grid-template-columns:minmax(0,1fr);gap:0}.bin2{font-size:12.5px}}
+.bin .n{color:var(--net);font-weight:700}.bin .h{color:var(--host);font-weight:700}
+.hint{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--primary-soft);font-size:14px}
+.streak{font-size:13px}
+details.ref{margin-top:16px}
+details.ref summary{cursor:pointer;font-weight:700}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;margin:8px 0;width:100%;min-width:420px}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left}
+th{background:var(--sunk);font-weight:600}
+td.mono{font-family:var(--mono)}
+.ref h3{font-size:15px;margin:16px 0 4px}
+.ref ul{margin:4px 0;padding-left:20px}
+.done-banner{margin-top:10px;font-size:14px;color:var(--good);font-weight:700}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap top-in">
+  <nav class="xnav" aria-label="사이트"><a href="../index.html">← 학습 홈</a><a href="../router/">라우터</a><a href="../windows/">윈도우</a><a href="../linux/">리눅스</a><a href="../subnet/" class="on">서브넷</a></nav>
+  <div><h1>서브넷 마스크 연습장</h1><p>문제가 매번 새로 만들어집니다. 과제마다 연속 5문제를 맞히면 완료</p></div>
+  <span class="sp"></span>
+  <div class="seg" role="group" aria-label="난이도">
+    <button data-lv="basic">기본 /24~/30</button><button data-lv="full">전체 /8~/30</button>
+  </div>
+  <span class="pill" id="prog">완료 0 / 12</span>
+</div></header>
+
+<main class="wrap layout">
+  <nav class="card tasks" id="tasks" aria-label="과제 목록"></nav>
+  <section>
+    <div class="card" id="stage"></div>
+    <details class="card ref">
+      <summary>요점 정리 · 표</summary>
+      <h3>블록 크기로 푸는 법</h3>
+      <ol>
+        <li>접두사가 걸친 옥텟(255도 0도 아닌 옥텟)을 찾습니다. /26 → 넷째 옥텟, /20 → 셋째 옥텟</li>
+        <li>블록 크기 = 256 − 그 옥텟의 마스크 값. /26 → 256 − 192 = 64</li>
+        <li>그 옥텟을 0, 64, 128, 192처럼 블록 크기 단위로 나눕니다. 주소가 들어간 구간의 시작이 네트워크 주소, 끝이 브로드캐스트 주소입니다.</li>
+        <li>그 뒤 옥텟은 네트워크 주소에서 0, 브로드캐스트 주소에서 255가 됩니다.</li>
+        <li>사용 가능한 호스트 = 네트워크 주소 + 1부터 브로드캐스트 주소 − 1까지, 개수는 2<sup>호스트 비트</sup> − 2</li>
+      </ol>
+      <h3>/24 ~ /30</h3>
+      <div class="tbl-wrap"><table>
+        <tr><th>접두사</th><th>서브넷 마스크</th><th>블록</th><th>호스트</th><th>/24 안 서브넷 수</th><th>와일드카드</th></tr>
+        <tbody id="t24"></tbody>
+      </table></div>
+      <h3>마스크 옥텟 값과 1 비트 수</h3>
+      <div class="tbl-wrap"><table>
+        <tr><th>비트 수</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr>
+        <tr><th>옥텟 값</th><td>0</td><td>128</td><td>192</td><td>224</td><td>240</td><td>248</td><td>252</td><td>254</td><td>255</td></tr>
+      </table></div>
+      <h3>클래스와 사설 IP</h3>
+      <div class="tbl-wrap"><table>
+        <tr><th>클래스</th><th>첫 옥텟</th><th>앞 비트</th><th>기본 마스크</th><th>사설 대역</th></tr>
+        <tr><td>A</td><td>1 ~ 126</td><td class="mono">0</td><td class="mono">255.0.0.0 (/8)</td><td class="mono">10.0.0.0/8</td></tr>
+        <tr><td>B</td><td>128 ~ 191</td><td class="mono">10</td><td class="mono">255.255.0.0 (/16)</td><td class="mono">172.16.0.0/12 (172.16 ~ 172.31)</td></tr>
+        <tr><td>C</td><td>192 ~ 223</td><td class="mono">110</td><td class="mono">255.255.255.0 (/24)</td><td class="mono">192.168.0.0/16</td></tr>
+        <tr><td>D</td><td>224 ~ 239</td><td class="mono">1110</td><td>멀티캐스트</td><td>—</td></tr>
+        <tr><td>E</td><td>240 ~ 255</td><td class="mono">1111</td><td>연구용(예약)</td><td>—</td></tr>
+      </table></div>
+      <ul class="small muted">
+        <li>127.x.x.x는 루프백, 169.254.x.x는 APIPA(DHCP 실패 시 자동 주소)로 사설 대역이 아닙니다.</li>
+        <li>서브넷 수는 요즘 기준(서브넷 제로 사용)으로 2<sup>빌린 비트</sup>개를 씁니다. 옛 문제에서 2<sup>n</sup> − 2를 쓰라고 하면 문제의 조건을 따르세요.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  // ---------- 저장 ----------
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const NEED = 5;
+  let done = LS.get("subnetLab.done", {});      // 실습장 목록에서 완료 수를 셈
+  let st = LS.get("subnetLab.stats", {});       // { id: { streak, right, total } }
+  let cfg = LS.get("subnetLab.settings", { lv: "basic", cur: "p2m" });
+
+  // ---------- 주소 계산 ----------
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = a => a[rnd(0, a.length - 1)];
+  const maskN = p => p === 0 ? 0 : (0xFFFFFFFF << (32 - p)) >>> 0;
+  const n2ip = n => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".");
+  const oct = n => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const ipOf = (a, b, c, d) => (((a << 24) >>> 0) + (b << 16) + (c << 8) + d) >>> 0;
+  const net = (ip, p) => (ip & maskN(p)) >>> 0;
+  const bc = (ip, p) => (net(ip, p) | (~maskN(p) >>> 0)) >>> 0;
+  const hosts = p => Math.pow(2, 32 - p) - 2;
+  const wild = p => (~maskN(p)) >>> 0;
+  const b8 = v => v.toString(2).padStart(8, "0");
+  const keyOct = p => p % 8 === 0 ? Math.min(3, p / 8) : Math.floor(p / 8);   // 접두사가 걸친 옥텟(0부터)
+  const ORD = ["첫째", "둘째", "셋째", "넷째"];
+  const fmt = n => n.toLocaleString("ko-KR");
+
+  function parseIP(s) {
+    const m = String(s).trim().replace(/\s+/g, "").match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (!m) return null;
+    const o = m.slice(1).map(Number);
+    if (o.some(v => v > 255)) return null;
+    return ipOf(o[0], o[1], o[2], o[3]);
+  }
+  function maskToPrefix(n) {
+    let p = 0; while (p < 32 && (n & (0x80000000 >>> p))) p++;
+    return maskN(p) === n ? p : null;
+  }
+  function parseNum(s) {
+    const t = String(s).replace(/[,\s개대]/g, "");
+    return /^\d+$/.test(t) ? Number(t) : null;
+  }
+  function parsePrefix(s) {
+    const t = String(s).trim();
+    if (/\./.test(t)) { const n = parseIP(t); return n === null ? null : maskToPrefix(n); }
+    const m = t.match(/^\/?\s*(\d{1,2})$/);
+    return m && +m[1] <= 32 ? +m[1] : null;
+  }
+
+  // 난이도별 접두사·주소 만들기
+  function randPrefix(lv, lo, hi) {
+    if (lv === "basic") return rnd(Math.max(24, lo || 24), Math.min(30, hi || 30));
+    const p = Math.random() < 0.45 ? rnd(24, 30) : Math.random() < 0.7 ? rnd(16, 23) : rnd(8, 15);
+    return Math.min(hi || 30, Math.max(lo || 8, p));
+  }
+  function randIP() {
+    const r = Math.random();
+    if (r < 0.35) return ipOf(192, 168, rnd(0, 255), rnd(1, 254));
+    if (r < 0.55) return ipOf(172, rnd(16, 31), rnd(0, 255), rnd(1, 254));
+    if (r < 0.75) return ipOf(10, rnd(0, 255), rnd(0, 255), rnd(1, 254));
+    let a; do { a = rnd(1, 223); } while (a === 127);
+    return ipOf(a, rnd(0, 255), rnd(0, 255), rnd(1, 254));
+  }
+  // 네트워크·브로드캐스트가 아닌 호스트 주소를 고름(문제가 너무 뻔하지 않게)
+  function randHostIP(p) {
+    for (let i = 0; i < 50; i++) { const ip = randIP(); if (ip !== net(ip, p) && ip !== bc(ip, p)) return ip; }
+    return randIP();
+  }
+  const showP = (p, lv) => Math.random() < 0.5 ? `<code>/${p}</code>` : `<code>${n2ip(maskN(p))}</code>`;
+
+  // ---------- 풀이 만들기 ----------
+  function binBlock(ip, p) {
+    // 주소·마스크·AND 결과를 2진수로, 네트워크 비트/호스트 비트 색 구분
+    const row = (n, label) => {
+      const bits = oct(n).map(b8).join("");
+      let out = "";
+      for (let i = 0; i < 32; i++) {
+        if (i && i % 8 === 0) out += ".";
+        out += `<span class="${i < p ? "n" : "h"}">${bits[i]}</span>`;
+      }
+      return `<div class="br"><span class="lb">${label} <span class="dec">${n2ip(n)}</span></span><span class="bits">${out}</span></div>`;
+    };
+    return `<div class="bin bin2">${row(ip, "주소")}${row(maskN(p), "마스크")}${row(net(ip, p), "AND 결과")}</div>`;
+  }
+  function blockSteps(ip, p) {
+    const k = keyOct(p), mo = oct(maskN(p))[k], blk = 256 - mo, v = oct(ip)[k];
+    const s = Math.floor(v / blk) * blk, e = s + blk - 1;
+    const marks = [];
+    for (let x = 0; x < 256 && marks.length < 6; x += blk) marks.push(x);
+    const list = blk === 256 ? "0 하나" : marks.join(", ") + (256 / blk > marks.length ? ", …" : "");
+    return [
+      `<code>/${p}</code> = <code>${n2ip(maskN(p))}</code> → ${ORD[k]} 옥텟에서 네트워크와 호스트가 갈립니다.`,
+      `블록 크기 = 256 − ${mo} = <b>${blk}</b>. ${ORD[k]} 옥텟 구간 시작: ${list}`,
+      `${ORD[k]} 옥텟 값 ${v}은 <b>${s} ~ ${e}</b> 구간 → 네트워크는 ${s}, 브로드캐스트는 ${e}` +
+        (k < 3 ? `. 그 뒤 옥텟은 네트워크 0, 브로드캐스트 255` : "")
+    ];
+  }
+  const ol = items => `<ol>${items.map(x => `<li>${x}</li>`).join("")}</ol>`;
+  function netExpl(ip, p, extra) {
+    const n = net(ip, p), b = bc(ip, p);
+    const items = blockSteps(ip, p).concat([
+      `네트워크 <code>${n2ip(n)}</code> · 브로드캐스트 <code>${n2ip(b)}</code> · 사용 가능 <code>${n2ip(n + 1)}</code> ~ <code>${n2ip(b - 1)}</code> (${fmt(hosts(p))}개)`
+    ]).concat(extra || []);
+    return `<h3>블록 크기로 풀기</h3>${ol(items)}<h3>2진수로 확인 (주소 AND 마스크)</h3>${binBlock(ip, p)}
+      <p class="small muted">파란색이 네트워크 비트, 주황색이 호스트 비트입니다. 호스트 비트를 모두 0으로 하면 네트워크 주소, 모두 1로 하면 브로드캐스트 주소입니다.</p>`;
+  }
+  function maskExpl(p) {
+    const full = Math.floor(p / 8), r = p % 8;
+    const parts = [];
+    if (full) parts.push(`8비트씩 ${full}개 옥텟 → 255`);
+    if (r) parts.push(`남은 ${r}비트 → <code>${b8(256 - Math.pow(2, 8 - r))}</code> = ${256 - Math.pow(2, 8 - r)}`);
+    return `<h3>풀이</h3>${ol([
+      `/${p}는 앞에서부터 1이 ${p}개인 32비트 마스크입니다.`,
+      parts.join(", ") + ", 나머지는 0",
+      `<code>${n2ip(maskN(p))}</code>`
+    ])}<div class="bin">${oct(maskN(p)).map(b8).join(".")}</div>`;
+  }
+
+  // ---------- 과제 ----------
+  // gen(lv) → { q, fields:[{key,label,type,choices?}], ans:{key:value}, hint, expl }
+  // type: ip(점 표기 주소) · num(숫자) · prefix(/접두사 또는 마스크) · choice(버튼)
+  const TASKS = [
+    { id: "class", name: "클래스와 사설 IP", gen() {
+      const v = rnd(0, 2);
+      if (v === 0) {
+        const cls = pick(["A", "B", "C", "C", "B", "A", "D", "E"]);
+        const R = { A: [1, 126], B: [128, 191], C: [192, 223], D: [224, 239], E: [240, 255] }[cls];
+        const a = rnd(R[0], R[1]);
+        const ip = ipOf(a, rnd(0, 255), rnd(0, 255), rnd(1, 254));
+        return { q: `<code>${n2ip(ip)}</code>는 몇 클래스 주소일까요?`,
+          fields: [{ key: "c", label: "클래스", type: "choice", choices: ["A", "B", "C", "D", "E"] }], ans: { c: cls },
+          hint: "첫 옥텟만 보면 됩니다. 경계는 127 · 128 · 192 · 224 · 240",
+          expl: `<h3>풀이</h3>${ol([`첫 옥텟 ${a} = <code>${b8(a)}</code>`,
+            "앞 비트가 0이면 A(1~126), 10이면 B(128~191), 110이면 C(192~223), 1110이면 D(224~239, 멀티캐스트), 1111이면 E(240~255)",
+            `${a}은 <b>${cls} 클래스</b>`])}` };
+      }
+      if (v === 1) {
+        const cls = pick(["A", "B", "C"]), p = { A: 8, B: 16, C: 24 }[cls];
+        return { q: `${cls} 클래스의 기본 서브넷 마스크는?`,
+          fields: [{ key: "m", label: "서브넷 마스크", type: "ip" }], ans: { m: maskN(p) },
+          hint: "A는 첫 옥텟, B는 두 옥텟, C는 세 옥텟이 네트워크입니다.",
+          expl: `<h3>풀이</h3>${ol([`${cls} 클래스는 네트워크 부분이 ${p / 8}옥텟(${p}비트)`, `기본 마스크 <code>${n2ip(maskN(p))}</code> (/${p})`])}` };
+      }
+      const priv = Math.random() < 0.5;
+      let ip, why;
+      if (priv) {
+        const r = rnd(0, 2);
+        ip = r === 0 ? ipOf(10, rnd(0, 255), rnd(0, 255), rnd(1, 254)) : r === 1 ? ipOf(172, rnd(16, 31), rnd(0, 255), rnd(1, 254)) : ipOf(192, 168, rnd(0, 255), rnd(1, 254));
+        why = r === 0 ? "10.0.0.0/8(10.x.x.x) 안에 있습니다." : r === 1 ? "172.16.0.0/12(172.16 ~ 172.31) 안에 있습니다." : "192.168.0.0/16 안에 있습니다.";
+      } else {
+        const r = rnd(0, 4);
+        ip = [ipOf(172, pick([15, 32, 33]), rnd(0, 255), rnd(1, 254)), ipOf(192, pick([167, 169]), rnd(0, 255), rnd(1, 254)),
+          ipOf(pick([9, 11]), rnd(0, 255), rnd(0, 255), rnd(1, 254)), ipOf(169, 254, rnd(0, 255), rnd(1, 254)), ipOf(172, rnd(0, 15), rnd(0, 255), rnd(1, 254))][r];
+        why = r === 3 ? "169.254.x.x는 APIPA(DHCP를 못 받았을 때 자동으로 붙는 주소)라 사설 대역이 아닙니다." :
+          "사설 대역(10/8 · 172.16 ~ 172.31 · 192.168/16) 어디에도 들지 않는 공인 주소입니다.";
+      }
+      return { q: `<code>${n2ip(ip)}</code>는 사설 IP 주소일까요?`,
+        fields: [{ key: "c", label: "답", type: "choice", choices: ["예", "아니오"] }], ans: { c: priv ? "예" : "아니오" },
+        hint: "사설 대역은 세 개뿐입니다: 10.0.0.0/8 · 172.16.0.0/12 · 192.168.0.0/16",
+        expl: `<h3>풀이</h3>${ol([`사설 대역: 10.0.0.0 ~ 10.255.255.255, 172.16.0.0 ~ 172.31.255.255, 192.168.0.0 ~ 192.168.255.255`, `<code>${n2ip(ip)}</code>: ${why} → <b>${priv ? "예" : "아니오"}</b>`])}` };
+    } },
+    { id: "p2m", name: "접두사 → 마스크", gen(lv) {
+      const p = randPrefix(lv);
+      return { q: `<code>/${p}</code>를 점으로 구분한 서브넷 마스크로 쓰면?`,
+        fields: [{ key: "m", label: "서브넷 마스크", type: "ip" }], ans: { m: maskN(p) },
+        hint: `8비트마다 255입니다. /${p} = 8 × ${Math.floor(p / 8)} + ${p % 8}`, expl: maskExpl(p) };
+    } },
+    { id: "m2p", name: "마스크 → 접두사", gen(lv) {
+      const p = randPrefix(lv);
+      const o = oct(maskN(p));
+      return { q: `<code>${n2ip(maskN(p))}</code>는 /몇일까요?`,
+        fields: [{ key: "p", label: "접두사", type: "prefix" }], ans: { p },
+        hint: "255는 8비트입니다. 128=1, 192=2, 224=3, 240=4, 248=5, 252=6, 254=7",
+        expl: `<h3>풀이</h3>${ol([o.map(v => `${v} → 1이 ${b8(v).split("").filter(c => c === "1").length}개`).join(", "),
+          `모두 더하면 <b>/${p}</b>`])}<div class="bin">${o.map(b8).join(".")}</div>` };
+    } },
+    { id: "wild", name: "와일드카드 마스크", gen(lv) {
+      const p = randPrefix(lv), v = rnd(0, 2);
+      const ex = `<h3>풀이</h3>${ol([`와일드카드 마스크는 서브넷 마스크의 0과 1을 뒤집은 것입니다. 옥텟마다 255에서 빼면 됩니다.`,
+        `255.255.255.255 − ${n2ip(maskN(p))} = <code>${n2ip(wild(p))}</code>`,
+        `ACL과 OSPF의 network 명령에서 씁니다(0 = 그 비트를 검사, 1 = 무시).`])}`;
+      if (v === 2) {
+        const n = net(randIP(), p);
+        return { q: `ACL에서 <code>${n2ip(n)}/${p}</code> 대역 전체를 지정하려 합니다.<br><code>access-list 10 permit ${n2ip(n)} ________</code> 빈칸의 와일드카드 마스크는?`,
+          fields: [{ key: "w", label: "와일드카드", type: "ip" }], ans: { w: wild(p) },
+          hint: "먼저 /" + p + "의 서브넷 마스크를 구한 뒤 옥텟마다 255에서 빼세요.", expl: ex };
+      }
+      return { q: `${v === 0 ? `서브넷 마스크 <code>${n2ip(maskN(p))}</code>` : `<code>/${p}</code>`}에 해당하는 와일드카드 마스크는?`,
+        fields: [{ key: "w", label: "와일드카드", type: "ip" }], ans: { w: wild(p) },
+        hint: "옥텟마다 255 − 마스크 값", expl: ex };
+    } },
+    { id: "count", name: "호스트 수 · 서브넷 수", gen(lv) {
+      const v = rnd(0, 2);
+      if (v < 2) {
+        const p = randPrefix(lv);
+        const h = 32 - p;
+        return { q: `${v === 0 ? `<code>/${p}</code>` : `서브넷 마스크 <code>${n2ip(maskN(p))}</code>인`} 서브넷 하나에서 호스트에 줄 수 있는 IP 주소는 몇 개일까요?`,
+          fields: [{ key: "n", label: "호스트 수", type: "num" }], ans: { n: hosts(p) },
+          hint: "호스트 비트 수 = 32 − 접두사. 네트워크 주소와 브로드캐스트 주소 2개는 뺍니다.",
+          expl: `<h3>풀이</h3>${ol([`호스트 비트 = 32 − ${p} = ${h}`, `2<sup>${h}</sup> − 2 = ${fmt(Math.pow(2, h))} − 2 = <b>${fmt(hosts(p))}</b>`, "빼는 2개는 네트워크 주소(호스트 비트 모두 0)와 브로드캐스트 주소(모두 1)"])}` };
+      }
+      const b = lv === "basic" ? 24 : pick([8, 16, 16, 24]);
+      const p = rnd(b + 1, Math.min(30, b + (b === 24 ? 6 : 8)));
+      const base = net(b === 24 ? ipOf(192, 168, rnd(0, 255), 0) : b === 16 ? ipOf(172, rnd(16, 31), 0, 0) : ipOf(10, 0, 0, 0), b);
+      return { q: `<code>${n2ip(base)}/${b}</code> 네트워크를 서브넷 마스크 <code>${n2ip(maskN(p))}</code>로 나누면 서브넷은 몇 개 생길까요?`,
+        fields: [{ key: "n", label: "서브넷 수", type: "num" }], ans: { n: Math.pow(2, p - b) },
+        hint: `빌린 비트 수 = 새 접두사 − 원래 접두사(/${b})`,
+        expl: `<h3>풀이</h3>${ol([`새 마스크는 /${p}`, `빌린 비트 = ${p} − ${b} = ${p - b}`, `서브넷 수 = 2<sup>${p - b}</sup> = <b>${fmt(Math.pow(2, p - b))}</b>`, `서브넷마다 호스트는 2<sup>${32 - p}</sup> − 2 = ${fmt(hosts(p))}개`])}` };
+    } },
+    { id: "net", name: "네트워크 주소", gen(lv) {
+      const p = randPrefix(lv), ip = randHostIP(p);
+      return { q: `<code>${n2ip(ip)}</code>, ${showP(p)}<br>이 호스트가 속한 네트워크 주소는?`,
+        fields: [{ key: "a", label: "네트워크 주소", type: "ip" }], ans: { a: net(ip, p) },
+        hint: `${ORD[keyOct(p)]} 옥텟의 블록 크기(256 − 마스크 값)를 구해 보세요.`, expl: netExpl(ip, p) };
+    } },
+    { id: "bc", name: "브로드캐스트 주소", gen(lv) {
+      const p = randPrefix(lv), ip = randHostIP(p);
+      return { q: `<code>${n2ip(ip)}</code>, ${showP(p)}<br>이 서브넷의 브로드캐스트 주소는?`,
+        fields: [{ key: "a", label: "브로드캐스트", type: "ip" }], ans: { a: bc(ip, p) },
+        hint: "다음 서브넷의 네트워크 주소 바로 앞 주소가 브로드캐스트입니다.", expl: netExpl(ip, p) };
+    } },
+    { id: "range", name: "사용 가능한 주소 범위", gen(lv) {
+      const p = randPrefix(lv), ip = randHostIP(p);
+      return { q: `<code>${n2ip(ip)}</code>, ${showP(p)}<br>이 서브넷에서 호스트에 줄 수 있는 첫 주소와 마지막 주소는?`,
+        fields: [{ key: "f", label: "첫 주소", type: "ip" }, { key: "l", label: "마지막 주소", type: "ip" }],
+        ans: { f: net(ip, p) + 1, l: bc(ip, p) - 1 },
+        hint: "첫 주소 = 네트워크 주소 + 1, 마지막 주소 = 브로드캐스트 주소 − 1", expl: netExpl(ip, p) };
+    } },
+    { id: "same", name: "같은 서브넷 판별", gen(lv) {
+      const p = randPrefix(lv, 0, 30), a = randHostIP(p);
+      const same = Math.random() < 0.5, size = Math.pow(2, 32 - p);
+      let b;
+      if (same) { do { b = net(a, p) + rnd(1, size - 2); } while (b === a); }
+      else {
+        const nb = (net(a, p) + (Math.random() < 0.5 ? size : -size)) >>> 0;
+        b = nb + rnd(1, size - 2);
+      }
+      b = b >>> 0;
+      const na = net(a, p), nb2 = net(b, p);
+      return { q: `서브넷 마스크가 ${showP(p)}일 때<br><code>${n2ip(a)}</code>와 <code>${n2ip(b)}</code>는 같은 서브넷(라우터 없이 직접 통신)일까요?`,
+        fields: [{ key: "c", label: "답", type: "choice", choices: ["예", "아니오"] }], ans: { c: same ? "예" : "아니오" },
+        hint: "두 주소의 네트워크 주소를 각각 구해 비교하세요.",
+        expl: `<h3>풀이</h3>${ol([`${n2ip(a)}의 네트워크 주소: <code>${n2ip(na)}</code>`, `${n2ip(b)}의 네트워크 주소: <code>${n2ip(nb2)}</code>`,
+          same ? "네트워크 주소가 같으므로 <b>같은 서브넷</b>" : "네트워크 주소가 다르므로 <b>다른 서브넷</b>(라우터가 필요)"])}
+          <p class="small muted">${blockSteps(a, p)[1]}</p>` };
+    } },
+    { id: "need", name: "조건에 맞는 마스크", gen(lv) {
+      const b = lv === "basic" ? 24 : pick([16, 24]);
+      const base = b === 24 ? ipOf(192, 168, rnd(0, 255), 0) : ipOf(172, rnd(16, 31), 0, 0);
+      const byHost = Math.random() < 0.5;
+      if (byHost) {
+        const p = rnd(b + 1, 30), h = 32 - p;
+        const n = rnd(Math.pow(2, h - 1) - 1, Math.pow(2, h) - 2);
+        return { q: `<code>${n2ip(base)}/${b}</code>를 나눠, 서브넷마다 호스트 <b>${fmt(n)}대</b>를 연결하려 합니다. 서브넷을 가장 많이 만들 수 있는 서브넷 마스크는?`,
+          fields: [{ key: "p", label: "마스크 (/접두사 가능)", type: "prefix" }], ans: { p },
+          hint: "2^h − 2 ≥ 호스트 수가 되는 가장 작은 호스트 비트 h를 찾으세요.",
+          expl: `<h3>풀이</h3>${ol([`호스트 ${fmt(n)}대 + 네트워크·브로드캐스트 2개 = ${fmt(n + 2)}개 이상 필요`,
+            `2<sup>${h - 1}</sup> = ${fmt(Math.pow(2, h - 1))}로는 부족하고 2<sup>${h}</sup> = ${fmt(Math.pow(2, h))}이면 충분 → 호스트 비트 ${h}`,
+            `접두사 = 32 − ${h} = <b>/${p}</b> = <code>${n2ip(maskN(p))}</code>`,
+            `호스트 비트를 더 늘리면 서브넷 수가 줄어들므로 ${h}비트가 가장 알맞습니다. (서브넷 ${fmt(Math.pow(2, p - b))}개, 서브넷마다 ${fmt(hosts(p))}대)`])}` };
+      }
+      const t = rnd(1, Math.min(30 - b, b === 24 ? 6 : 8)), p = b + t;
+      const s = t === 1 ? 2 : rnd(Math.pow(2, t - 1) + 1, Math.pow(2, t));
+      return { q: `<code>${n2ip(base)}/${b}</code>를 나눠 서브넷이 <b>${fmt(s)}개 이상</b> 필요합니다. 서브넷마다 호스트를 가장 많이 쓸 수 있는 서브넷 마스크는?`,
+        fields: [{ key: "p", label: "마스크 (/접두사 가능)", type: "prefix" }], ans: { p },
+        hint: "2^n ≥ 서브넷 수가 되는 가장 작은 n(빌릴 비트)을 찾으세요.",
+        expl: `<h3>풀이</h3>${ol([t > 1 ? `2<sup>${t - 1}</sup> = ${Math.pow(2, t - 1)}개로는 부족하고 2<sup>${t}</sup> = ${Math.pow(2, t)}개면 충분 → 빌릴 비트 ${t}` : `2<sup>1</sup> = 2개면 충분 → 빌릴 비트 1`,
+          `접두사 = ${b} + ${t} = <b>/${p}</b> = <code>${n2ip(maskN(p))}</code>`,
+          `서브넷마다 호스트 ${fmt(hosts(p))}대. 비트를 더 빌리면 호스트가 줄어듭니다.`,
+          `서브넷 제로를 쓰는 요즘 기준입니다. 문제에서 2<sup>n</sup> − 2를 쓰라고 하면 그 조건을 따르세요.`])}` };
+    } },
+    { id: "nth", name: "n번째 서브넷", gen(lv) {
+      const b = lv === "basic" ? 24 : pick([16, 24]);
+      const base = b === 24 ? ipOf(192, 168, rnd(0, 255), 0) : ipOf(172, rnd(16, 31), 0, 0);
+      const p = rnd(b + 2, Math.min(30, b + (b === 24 ? 6 : 8)));
+      const size = Math.pow(2, 32 - p), cnt = Math.pow(2, p - b);
+      const n = rnd(2, Math.min(cnt, 8));
+      const sn = base + (n - 1) * size;
+      const v = rnd(0, 2);
+      const what = ["네트워크 주소", "브로드캐스트 주소", "마지막 사용 가능 주소"][v];
+      const ans = [sn, sn + size - 1, sn + size - 2][v];
+      const list = [];
+      for (let i = 0; i < n; i++) list.push(`${i + 1}번째 <code>${n2ip(base + i * size)}</code>`);
+      return { q: `<code>${n2ip(base)}/${b}</code>를 <code>/${p}</code>로 나눴습니다. 첫 번째 서브넷이 <code>${n2ip(base)}</code>일 때 <b>${n}번째</b> 서브넷의 ${what}는?`,
+        fields: [{ key: "a", label: what, type: "ip" }], ans: { a: ans },
+        hint: `서브넷 하나의 크기(블록) = 2^(32 − ${p})개 주소. 서브넷 시작 주소가 블록만큼씩 늘어납니다.`,
+        expl: `<h3>풀이</h3>${ol([`서브넷 하나의 주소 수 = 2<sup>${32 - p}</sup> = ${fmt(size)}` + (size >= 256 ? ` (셋째 옥텟 기준 ${size / 256}씩)` : ""),
+          `서브넷 시작 주소: ${list.join(", ")}`,
+          `${n}번째 서브넷: 네트워크 <code>${n2ip(sn)}</code>, 브로드캐스트 <code>${n2ip(sn + size - 1)}</code>`,
+          `${what} = <b><code>${n2ip(ans)}</code></b>`])}` };
+    } },
+    { id: "all", name: "종합: 서브넷 정보 표", gen(lv) {
+      const p = randPrefix(lv), ip = randHostIP(p);
+      return { q: `<code>${n2ip(ip)}/${p}</code>의 정보를 모두 채우세요.`,
+        fields: [{ key: "m", label: "서브넷 마스크", type: "ip" }, { key: "n", label: "네트워크 주소", type: "ip" },
+          { key: "b", label: "브로드캐스트", type: "ip" }, { key: "f", label: "첫 사용 주소", type: "ip" },
+          { key: "l", label: "마지막 사용 주소", type: "ip" }, { key: "h", label: "호스트 수", type: "num" }],
+        ans: { m: maskN(p), n: net(ip, p), b: bc(ip, p), f: net(ip, p) + 1, l: bc(ip, p) - 1, h: hosts(p) },
+        hint: "마스크 → 블록 크기 → 네트워크·브로드캐스트 → 범위 → 호스트 수 순서로 구하세요.",
+        expl: `<h3>마스크</h3>${ol([`/${p} → <code>${n2ip(maskN(p))}</code>`])}${netExpl(ip, p)}` };
+    } }
+  ];
+  const byId = id => TASKS.find(t => t.id === id) || TASKS[1];
+
+  // ---------- 화면 ----------
+  const $ = s => document.querySelector(s);
+  let cur = null;           // { task, prob, graded, hintUsed, sel:{} }
+
+  function renderTasks() {
+    const tasks = $("#tasks");
+    tasks.innerHTML = `<h2>과제</h2>` + TASKS.map((t, i) => {
+      const s = st[t.id] || {}, k = Math.min(NEED, s.streak || 0);
+      return `<button class="task${t.id === cfg.cur ? " on" : ""}${done[t.id] ? " done" : ""}" data-id="${t.id}">
+        <span class="no">${done[t.id] ? "✓" : i + 1}</span><span class="nm">${t.name}</span>
+        <span class="dots" aria-label="연속 ${k}회">${Array.from({ length: NEED }, (_, j) => `<i class="${j < k ? "f" : ""}"></i>`).join("")}</span></button>`;
+    }).join("");
+    $("#prog").textContent = `완료 ${TASKS.filter(t => done[t.id]).length} / ${TASKS.length}`;
+    document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.lv === cfg.lv));
+  }
+
+  function newProblem() {
+    const task = byId(cfg.cur);
+    cur = { task, prob: task.gen(cfg.lv), graded: false, hintUsed: false, sel: {} };
+    renderStage();
+  }
+
+  function renderStage() {
+    const { task, prob } = cur, s = st[task.id] || { streak: 0, right: 0, total: 0 };
+    const idx = TASKS.indexOf(task) + 1;
+    $("#stage").innerHTML = `
+      <div class="qhead"><span class="pill">과제 ${idx}</span><h2>${task.name}</h2><span class="sp"></span>
+        <span class="streak muted">연속 정답 <b>${Math.min(s.streak || 0, 99)}</b> / ${NEED} · 누적 ${s.right || 0} / ${s.total || 0}</span></div>
+      ${done[task.id] ? `<div class="done-banner">✓ 완료한 과제입니다. 계속 풀어도 됩니다.</div>` : ""}
+      <div class="q">${prob.q}</div>
+      <div class="fields">${prob.fields.map(f => f.type === "choice"
+        ? `<div class="field" data-k="${f.key}"><label>${f.label}</label><div class="choices">${f.choices.map(c => `<button type="button" data-c="${c}">${c}</button>`).join("")}</div></div>`
+        : `<div class="field" data-k="${f.key}"><label for="f-${f.key}">${f.label}</label><div><input id="f-${f.key}" autocomplete="off" autocapitalize="off" spellcheck="false"
+            inputmode="decimal" placeholder="${f.type === "ip" ? "예: 192.168.1.0" : f.type === "prefix" ? "예: /26 또는 255.255.255.192" : "숫자"}"><div class="fix" hidden></div></div></div>`).join("")}</div>
+      <div class="actions">
+        <button class="btn pri" id="go">채점하기</button>
+        <button class="btn" id="hint">힌트</button>
+        <button class="btn" id="skip">다른 문제</button>
+      </div>
+      <div id="hintBox"></div>
+      <div id="res"></div>`;
+    const first = $("#stage input");
+    if (first && matchMedia("(hover:hover)").matches) first.focus();
+    $("#go").onclick = grade;
+    $("#hint").onclick = () => {
+      if (cur.graded) return;
+      cur.hintUsed = true;
+      $("#hintBox").innerHTML = `<div class="hint">💡 ${prob.hint}<br><span class="small muted">힌트를 본 문제는 맞혀도 연속 정답에 들어가지 않습니다.</span></div>`;
+    };
+    $("#skip").onclick = newProblem;
+    document.querySelectorAll("#stage .choices button").forEach(b => b.onclick = () => {
+      if (cur.graded) return;
+      const k = b.closest(".field").dataset.k;
+      cur.sel[k] = b.dataset.c;
+      b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("sel", x === b));
+      if (prob.fields.length === 1) grade();
+    });
+    document.querySelectorAll("#stage input").forEach((inp, i, all) => inp.addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (cur.graded) return newProblem();
+      if (i < all.length - 1 && !all[i + 1].value) all[i + 1].focus(); else grade();
+    }));
+  }
+
+  function check(f, raw, want) {
+    if (f.type === "choice") return raw === want;
+    if (f.type === "ip") return parseIP(raw) === want;
+    if (f.type === "num") return parseNum(raw) === want;
+    if (f.type === "prefix") return parsePrefix(raw) === want;
+    return false;
+  }
+  const showAns = (f, v) => f.type === "ip" ? n2ip(v) : f.type === "prefix" ? `/${v} (${n2ip(maskN(v))})` : f.type === "num" ? fmt(v) : v;
+
+  function grade() {
+    if (cur.graded) return newProblem();
+    const { task, prob } = cur;
+    const vals = {};
+    for (const f of prob.fields) {
+      vals[f.key] = f.type === "choice" ? cur.sel[f.key] : ($("#f-" + f.key).value || "").trim();
+      if (!vals[f.key]) {
+        const el = $("#f-" + f.key);
+        if (el) el.focus();
+        $("#res").innerHTML = `<div class="result ng"><b class="t">빈칸이 있습니다</b><span class="small">모든 칸을 채운 뒤 채점하세요.</span></div>`;
+        return;
+      }
+    }
+    cur.graded = true;
+    let all = true;
+    for (const f of prob.fields) {
+      const ok = check(f, vals[f.key], prob.ans[f.key]);
+      if (!ok) all = false;
+      const box = document.querySelector(`.field[data-k="${f.key}"]`);
+      if (f.type === "choice") {
+        box.querySelectorAll("button").forEach(b => {
+          b.disabled = true;
+          if (b.dataset.c === prob.ans[f.key]) b.classList.add("right");
+          else if (b.dataset.c === vals[f.key]) b.classList.add("wrong");
+        });
+      } else {
+        box.classList.add(ok ? "ok" : "ng");
+        const inp = $("#f-" + f.key); inp.readOnly = true;
+        if (!ok) { const fx = box.querySelector(".fix"); fx.hidden = false; fx.textContent = "정답 " + showAns(f, prob.ans[f.key]); }
+      }
+    }
+    const s = st[task.id] || { streak: 0, right: 0, total: 0 };
+    s.total++;
+    if (all) { s.right++; if (!cur.hintUsed) s.streak++; } else s.streak = 0;
+    st[task.id] = s; LS.set("subnetLab.stats", st);
+    let msg = "";
+    if (all && !cur.hintUsed && s.streak >= NEED && !done[task.id]) {
+      done[task.id] = true; LS.set("subnetLab.done", done);
+      msg = `<div class="done-banner">🎉 연속 ${NEED}문제 정답! 「${task.name}」 과제를 완료했습니다.</div>`;
+    }
+    $("#res").innerHTML = `<div class="result ${all ? "ok" : "ng"}">
+      <b class="t">${all ? (cur.hintUsed ? "정답 (힌트 사용)" : "정답") : "틀렸습니다"}</b>
+      ${!all ? `<span class="small">정답은 칸 아래에 표시했습니다.</span>` : ""}
+      ${msg}
+      <div class="expl">${prob.expl}</div></div>`;
+    $("#go").textContent = "다음 문제";
+    $("#hint").disabled = true;
+    $("#go").focus();
+    renderTasks();
+    $(".streak").innerHTML = `연속 정답 <b>${s.streak}</b> / ${NEED} · 누적 ${s.right} / ${s.total}`;
+  }
+
+  // ---------- 시작 ----------
+  $("#t24").innerHTML = [24, 25, 26, 27, 28, 29, 30].map(p =>
+    `<tr><td class="mono">/${p}</td><td class="mono">${n2ip(maskN(p))}</td><td>${Math.pow(2, 32 - p)}</td><td>${hosts(p)}</td><td>${Math.pow(2, p - 24)}</td><td class="mono">${n2ip(wild(p))}</td></tr>`).join("");
+  $("#tasks").addEventListener("click", e => {
+    const b = e.target.closest(".task"); if (!b) return;
+    cfg.cur = b.dataset.id; LS.set("subnetLab.settings", cfg);
+    renderTasks(); newProblem();
+    if (matchMedia("(max-width:820px)").matches) $("#stage").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+    cfg.lv = b.dataset.lv; LS.set("subnetLab.settings", cfg); renderTasks(); newProblem();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter" && cur && cur.graded && document.activeElement.tagName !== "BUTTON" && document.activeElement.tagName !== "INPUT") newProblem();
+  });
+  if (!TASKS.some(t => t.id === cfg.cur)) cfg.cur = "p2m";
+  renderTasks();
+  newProblem();
+  window.__subnet = { TASKS, parseIP, parsePrefix, parseNum, n2ip, maskN, net, bc, check };
+})();
+</script>
+</body>
+</html>

@@ -1170,7 +1170,9 @@
     { href: "windows/", icon: "🪟", name: "윈도우 서버 실습장", key: "winlab.done", total: 21,
       desc: "Windows Server 2016 관리 도구 화면 · TCP/IP, DNS, DHCP, IIS·FTP, Active Directory, 보안 정책, 공유·NTFS, 방화벽" },
     { href: "linux/", icon: "🐧", name: "리눅스 서버 실습장", key: "lxlab.done", total: 21,
-      desc: "CentOS 7 터미널 · 권한·사용자, ifcfg·nmcli, systemctl·firewalld, SSH·httpd, yum·rpm, mount·fstab, cron, vi" }
+      desc: "CentOS 7 터미널 · 권한·사용자, ifcfg·nmcli, systemctl·firewalld, SSH·httpd, yum·rpm, mount·fstab, cron, vi" },
+    { href: "subnet/", icon: "🧮", name: "서브넷 마스크 연습장", key: "subnetLab.done", total: 12,
+      desc: "매번 새로 나오는 계산 문제 · 클래스·사설 IP, 접두사↔마스크, 와일드카드, 호스트·서브넷 수, 네트워크·브로드캐스트 주소, 주소 범위, n번째 서브넷" }
   ];
   function labDone(l) {
     try {
