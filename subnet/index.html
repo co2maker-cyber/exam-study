@@ -111,15 +111,36 @@ th{background:var(--sunk);font-weight:600}
 td.mono{font-family:var(--mono)}
 .ref h3{font-size:15px;margin:16px 0 4px}
 .ref ul{margin:4px 0;padding-left:20px}
+.mc{display:grid;gap:8px}
+.mc button{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.mc button:not(:disabled):hover{border-color:var(--primary)}
+.mc button b{flex:none;color:var(--muted)}
+.mc button.right{border-color:var(--good);background:var(--good-soft)}
+.mc button.right b{color:var(--good)}
+.mc button.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.mc button.wrong b{color:var(--bad)}
+.mc button:disabled{cursor:default;color:inherit}
+ul.why{margin:0;padding-left:0;list-style:none}
+ul.why li{margin:4px 0;overflow-wrap:anywhere}
+ul.why li.a{color:var(--good)}
+ul.why .wy{display:block;padding-left:1.4em;color:var(--muted);font-size:14px}
+@media (max-width:820px){body.running #tasks{display:none}}
+.score{font-size:18px;margin:6px 0 12px}.score b{font-size:34px}
+.pass{font-size:13px;color:var(--good);font-weight:700}.fail{font-size:13px;color:var(--bad);font-weight:700}
+details.wrongq{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0}
+details.wrongq summary{cursor:pointer;font-size:14px}
 .done-banner{margin-top:10px;font-size:14px;color:var(--good);font-weight:700}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap top-in">
   <nav class="xnav" aria-label="사이트"><a href="../index.html">← 학습 홈</a><a href="../router/">라우터</a><a href="../windows/">윈도우</a><a href="../linux/">리눅스</a><a href="../subnet/" class="on">서브넷</a></nav>
-  <div><h1>서브넷 마스크 연습장</h1><p>문제가 매번 새로 만들어집니다. 과제마다 연속 5문제를 맞히면 완료</p></div>
+  <div><h1>서브넷 마스크 연습장</h1><p id="sub">문제가 매번 새로 만들어집니다. 과제마다 연속 5문제를 맞히면 완료</p></div>
   <span class="sp"></span>
-  <div class="seg" role="group" aria-label="난이도">
+  <div class="seg" id="modeSeg" role="group" aria-label="연습 방식">
+    <button data-mode="drill">계산 연습</button><button data-mode="exam">예상 문제</button>
+  </div>
+  <div class="seg" id="lvSeg" role="group" aria-label="난이도">
     <button data-lv="basic">기본 /24~/30</button><button data-lv="full">전체 /8~/30</button>
   </div>
   <span class="pill" id="prog">완료 0 / 12</span>
@@ -485,7 +506,7 @@ td.mono{font-family:var(--mono)}
         <span class="dots" aria-label="연속 ${k}회">${Array.from({ length: NEED }, (_, j) => `<i class="${j < k ? "f" : ""}"></i>`).join("")}</span></button>`;
     }).join("");
     $("#prog").textContent = `완료 ${TASKS.filter(t => done[t.id]).length} / ${TASKS.length}`;
-    document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.lv === cfg.lv));
+    document.querySelectorAll("#lvSeg button").forEach(b => b.classList.toggle("on", b.dataset.lv === cfg.lv));
   }
 
   function newProblem() {
@@ -598,25 +619,418 @@ td.mono{font-family:var(--mono)}
     $(".streak").innerHTML = `연속 정답 <b>${s.streak}</b> / ${NEED} · 누적 ${s.right} / ${s.total}`;
   }
 
+  // ---------- 예상 문제(기출형 4지선다) ----------
+  // 각 유형의 gen() → { q, core, ok: 정답 보기, cands: 오답 후보(앞에서부터 우선) }
+  // 보기 = { t: 보기 글, why: 이유 }
+  const Ch = (t, why) => ({ t: String(t), why });
+  const cm = p => n2ip(maskN(p));
+  const sup = n => `<sup>${n}</sup>`;
+  const CLS = { A: [1, 126, "0"], B: [128, 191, "10"], C: [192, 223, "110"], D: [224, 239, "1110"], E: [240, 255, "1111"] };
+  const clsOf = a => a < 128 ? "A" : a < 192 ? "B" : a < 224 ? "C" : a < 240 ? "D" : "E";
+  const ipIn = c => { let a; do { a = rnd(CLS[c][0], CLS[c][1]); } while (a === 127); return ipOf(a, rnd(0, 255), rnd(0, 255), rnd(1, 254)); };
+  const examPrefix = () => Math.random() < 0.8 ? rnd(25, 30) : rnd(20, 23);
+  const blkInfo = (ip, p) => {
+    const k = keyOct(p), mo = oct(maskN(p))[k], blk = 256 - mo, v = oct(ip)[k], s = Math.floor(v / blk) * blk;
+    return { k, mo, blk, v, s, e: s + blk - 1 };
+  };
+  const nearPublic = () => pick([
+    () => { const o = pick([rnd(32, 40), rnd(1, 15)]); return Ch(n2ip(ipOf(172, o, rnd(0, 255), rnd(1, 254))), `172.16 ~ 172.31만 사설 대역이라 172.${o}.x.x는 공인 주소입니다.`); },
+    () => { const o = pick([167, 169]); return Ch(n2ip(ipOf(192, o, rnd(0, 255), rnd(1, 254))), `사설 대역은 192.168.x.x뿐이라 192.${o}.x.x는 공인 주소입니다.`); },
+    () => { const o = pick([9, 11, 100]); return Ch(n2ip(ipOf(o, rnd(0, 255), rnd(0, 255), rnd(1, 254))), `A Class 사설 대역은 10.x.x.x뿐이라 ${o}.x.x.x는 공인 주소입니다.`); }
+  ])();
+  const PRIV = [
+    () => Ch(n2ip(ipOf(10, rnd(0, 255), rnd(0, 255), rnd(1, 254))), "10.0.0.0/8(10.0.0.0 ~ 10.255.255.255) 사설 대역입니다."),
+    () => { const o = rnd(16, 31); return Ch(n2ip(ipOf(172, o, rnd(0, 255), rnd(1, 254))), `172.16.0.0/12(172.16 ~ 172.31) 사설 대역입니다.`); },
+    () => Ch(n2ip(ipOf(192, 168, rnd(0, 255), rnd(1, 254))), "192.168.0.0/16 사설 대역입니다.")
+  ];
+
+  const CONCEPT_T = [
+    ["IP Address를 Network ID와 Host ID로 구분하는 데 쓴다.", "서브넷 마스크의 1 부분이 Network ID, 0 부분이 Host ID입니다."],
+    ["목적지 호스트가 같은 네트워크에 있는지 판단하는 데 쓴다.", "내 IP와 목적지 IP에 각각 마스크를 AND 해서 결과가 같으면 같은 네트워크입니다."],
+    ["Network ID 부분은 이진수 '1', Host ID 부분은 이진수 '0'으로 채운다.", "마스크는 앞에서부터 1이 이어지고 그 뒤가 모두 0입니다."],
+    ["Class C의 기본 서브넷 마스크는 '255.255.255.0'이다.", "C Class는 앞 3옥텟(24비트)이 네트워크입니다."],
+    ["Class B의 기본 서브넷 마스크는 '255.255.0.0'이다.", "B Class는 앞 2옥텟(16비트)이 네트워크입니다."],
+    ["서브넷팅을 하면 하나의 네트워크를 여러 개의 작은 네트워크로 나눌 수 있다.", "호스트 비트 일부를 빌려 서브넷 비트로 씁니다."],
+    ["서브넷팅으로 브로드캐스트 도메인의 크기를 줄일 수 있다.", "네트워크가 작게 나뉘면 브로드캐스트가 퍼지는 범위도 작아집니다."],
+    ["'/26'은 서브넷 마스크 '255.255.255.192'와 같다.", "1이 26개 → 마지막 옥텟 11000000 = 192."]
+  ];
+  const CONCEPT_F = [
+    ["Class A는 기본 서브넷 마스크로 '254.0.0.0'을 이용한다.", "Class A의 기본 마스크는 255.0.0.0입니다."],
+    ["Network ID 부분은 이진수 '0', Host ID 부분은 이진수 '1'로 채운다.", "반대입니다. Network ID가 1, Host ID가 0입니다."],
+    ["서브넷 마스크의 1과 0은 섞어서 쓸 수 있다(예: 255.255.0.255).", "1은 앞에서부터 연속해야 합니다. 1과 0이 섞인 마스크는 쓸 수 없습니다."],
+    ["서브넷 마스크의 1 비트를 늘릴수록 서브넷당 호스트 수가 늘어난다.", "1 비트를 늘리면 서브넷 수는 늘고 서브넷당 호스트 수는 줄어듭니다."],
+    ["Class B의 기본 서브넷 마스크는 '255.255.255.0'이다.", "Class B의 기본 마스크는 255.255.0.0입니다. 255.255.255.0은 C Class입니다."],
+    ["서브넷팅을 하면 쓸 수 있는 호스트 IP 수가 늘어난다.", "서브넷마다 네트워크·브로드캐스트 주소가 생겨 전체 호스트 수는 오히려 줄어듭니다."],
+    ["'/27'은 서브넷 마스크 '255.255.255.240'과 같다.", "/27은 255.255.255.224입니다. 255.255.255.240은 /28입니다."]
+  ];
+
+  const EXAM = [
+    { id: "hosts", name: "서브넷 호스트 수", ref: "1과목 5·24번", gen() {
+      const p = rnd(25, 30), h = 32 - p, m = cm(p), ans = Math.pow(2, h) - 2;
+      const q = Math.random() < 0.5 ? `'${m}'인 서브넷에 최대 할당 가능한 호스트 수는?`
+        : `C Class의 네트워크 주소가 '${n2ip(ipOf(192, 168, rnd(0, 255), 0))}'이고, 서브넷 마스크가 '${m}'일 때, 최대 사용 가능한 호스트 수는? (단, 네트워크 주소와 브로드캐스트 주소는 제외한다.)`;
+      return { q, core: `${m} = /${p} → 호스트 비트 ${h}개 → 2${sup(h)} − 2 = ${ans}개.`,
+        ok: Ch(`${ans}개`, `${Math.pow(2, h)}개 중 네트워크 주소·브로드캐스트 주소 2개를 뺀 값입니다.`),
+        cands: [Ch(`${Math.pow(2, h)}개`, "네트워크 주소·브로드캐스트 주소 2개를 빼지 않은 값입니다."),
+          p > 25 ? Ch(`${Math.pow(2, h + 1) - 2}개`, `호스트 비트 ${h + 1}개(/${p - 1})일 때의 값입니다.`) : null,
+          p < 30 ? Ch(`${Math.pow(2, h - 1) - 2}개`, `호스트 비트 ${h - 1}개(/${p + 1})일 때의 값입니다.`) : null,
+          Ch(`${Math.pow(2, h) - 1}개`, "주소를 하나만 뺀 값입니다. 네트워크·브로드캐스트 2개를 빼야 합니다."),
+          Ch(`${p}개`, "접두사 길이(1 비트 수)일 뿐 호스트 수가 아닙니다.")] };
+    } },
+    { id: "subcnt", name: "서브넷 개수", ref: "1과목 38번", gen() {
+      const b = Math.random() < 0.7 ? 24 : 16, cls = b === 24 ? "C" : "B", t = rnd(1, b === 24 ? 6 : 8), p = b + t, ans = Math.pow(2, t);
+      const mo = oct(maskN(p))[keyOct(p)];
+      return { q: `${cls} Class인 네트워크의 서브넷 마스크가 '${cm(p)}'이라면 둘 수 있는 서브넷의 개수는?`,
+        core: `${cls} Class 기본 /${b} → ${cm(p)} = /${p} → 서브넷 비트 ${t}개 → 2${sup(t)} = ${ans}개.`,
+        ok: Ch(ans, `서브넷 비트 ${t}개입니다.`),
+        cands: [t > 1 ? Ch(Math.pow(2, t - 1), `서브넷 비트 ${t - 1}개(/${p - 1})일 때입니다.`) : null,
+          Ch(Math.pow(2, t + 1), `서브넷 비트 ${t + 1}개(/${p + 1})일 때입니다.`),
+          Ch(mo, "마스크 옥텟 값일 뿐 서브넷 수가 아닙니다."),
+          Ch(hosts(p), "서브넷 하나에 둘 수 있는 호스트 수입니다."),
+          Ch(Math.pow(2, t + 2), `서브넷 비트 ${t + 2}개일 때입니다.`)] };
+    } },
+    { id: "needsub", name: "필요한 서브넷 수 → 마스크", ref: "1과목 27·103번", gen() {
+      const b = Math.random() < 0.6 ? 24 : 16, cls = b === 24 ? "C" : "B", t = rnd(2, b === 24 ? 5 : 6), p = b + t;
+      const s = rnd(Math.pow(2, t - 1) + 1, Math.pow(2, t));
+      return { q: Math.random() < 0.5 ? `${cls} Class 네트워크에서 ${s}개의 서브넷이 필요하다고 할 때 가장 적당한 서브넷 마스크는?`
+          : `'${cls} Class'를 ${s}개의 네트워크로 구분하여 사용하고 싶을 때, 가장 적절한 서브넷 마스크 값은?`,
+        core: `서브넷 ${s}개 이상 → 서브넷 비트 ${t}개(2${sup(t)} = ${Math.pow(2, t)}개) 필요 → /${b} + ${t} = /${p} = ${cm(p)}.`,
+        ok: Ch(cm(p), `/${p}, 서브넷 ${Math.pow(2, t)}개, 서브넷당 호스트 ${fmt(hosts(p))}대입니다.`),
+        cands: [Ch(cm(p - 1), `/${p - 1}, 서브넷 ${Math.pow(2, t - 1)}개뿐이라 부족합니다.`),
+          Ch(cm(p + 1), `/${p + 1}, 서브넷 ${Math.pow(2, t + 1)}개도 되지만 서브넷당 호스트가 ${fmt(hosts(p + 1))}대로 줄어 가장 적당하지 않습니다.`),
+          Ch(cm(b), `서브넷을 나누지 않은 ${cls} Class 기본 마스크(1개)입니다.`),
+          p + 2 <= 30 ? Ch(cm(p + 2), `/${p + 2}, 서브넷 ${Math.pow(2, t + 2)}개로 지나치게 많이 나눕니다.`) : null] };
+    } },
+    { id: "needhost", name: "서브넷당 PC 수 → 마스크", ref: "1과목 41번", gen() {
+      const h = rnd(2, 7), p = 32 - h, hi = rnd(Math.pow(2, h - 1) - 1, Math.pow(2, h) - 2), lo = Math.max(1, hi - 1);
+      const mo = oct(maskN(p))[3];
+      return { q: `C Class의 네트워크를 서브넷으로 나누어 각 서브넷에 ${lo}~${hi}대의 PC를 접속해야 할 때, 서브넷 마스크 값으로 가장 적절한 것은?`,
+        core: `PC ${hi}대 + 네트워크·브로드캐스트 2개 → 2${sup(h)} = ${Math.pow(2, h)}개면 충분 → 호스트 비트 ${h}개 → /${p} = ${cm(p)}.`,
+        ok: Ch(cm(p), `/${p}, 호스트 ${hosts(p)}대로 ${hi}대를 수용하면서 낭비가 가장 적습니다.`),
+        cands: [p < 30 ? Ch(cm(p + 1), `/${p + 1}, 호스트 ${hosts(p + 1)}대라 부족합니다.`) : null,
+          p - 1 > 24 ? Ch(cm(p - 1), `/${p - 1}, 호스트 ${hosts(p - 1)}대라 낭비가 큽니다.`) : null,
+          Ch(cm(24), "서브넷을 나누지 않은 C Class 기본 마스크(254대)입니다."),
+          Ch(`255.255.0.${mo}`, "1과 0이 섞인 올바르지 않은 마스크 형태입니다."),
+          p - 2 > 24 ? Ch(cm(p - 2), `/${p - 2}, 호스트 ${hosts(p - 2)}대라 낭비가 큽니다.`) : null] };
+    } },
+    { id: "netid", name: "Network ID 구하기", ref: "1과목 177번", gen() {
+      const p = examPrefix(), ip = randHostIP(p), n = net(ip, p), b = bc(ip, p), size = Math.pow(2, 32 - p), I = blkInfo(ip, p);
+      return { q: `호스트의 IP Address가 '${n2ip(ip)}/${p}'일 때, Network ID로 올바른 것은?`,
+        core: `/${p} = ${cm(p)} → ${ORD[I.k]} 옥텟 블록 크기 256 − ${I.mo} = ${I.blk} → ${I.v}은 ${I.s} ~ ${I.e} 구간 → Network ID ${n2ip(n)}.`,
+        ok: Ch(n2ip(n), "호스트 비트를 모두 0으로 만든 주소입니다."),
+        cands: [Ch(n2ip(b), "호스트 비트를 모두 1로 만든 브로드캐스트 주소입니다."),
+          Ch(n2ip(n + size), "다음 서브넷의 네트워크 주소입니다."),
+          n >= size ? Ch(n2ip(n - size), "바로 앞 서브넷의 네트워크 주소입니다.") : null,
+          Ch(n2ip(net(ip, 24)), "/24(기본 C Class 마스크)로 계산한 값입니다."),
+          Ch(n2ip(n + 1), "사용 가능한 첫 번째 호스트 주소입니다.")] };
+    } },
+    { id: "bcast", name: "브로드캐스트 주소", ref: "1과목 61·105번", gen() {
+      const p = examPrefix(), n = net(randIP(), p), b = bc(n, p), I = blkInfo(n, p);
+      const q = Math.random() < 0.6 ? `네트워크 주소 '${n2ip(n)}'과 서브넷 마스크 '${cm(p)}'인 네트워크에서 브로드캐스트 주소는?`
+        : `A기업은 네트워크 주소 '${n2ip(n)}'과 서브넷 마스크 '${cm(p)}'인 네트워크를 사용한다. 방화벽 규칙에서 브로드캐스트 트래픽을 차단하려고 할 때 차단 대상 IP로 가장 적절한 것은?`;
+      return { q, core: `${cm(p)} = /${p}, ${ORD[I.k]} 옥텟 블록 크기 ${I.blk} → 이 서브넷은 ${n2ip(n)} ~ ${n2ip(b)} → 마지막 주소 ${n2ip(b)}가 브로드캐스트 주소입니다.`,
+        ok: Ch(n2ip(b), "서브넷의 마지막 주소(호스트 비트 모두 1)입니다."),
+        cands: [Ch(n2ip(b - 1), "사용 가능한 마지막 호스트 주소입니다."),
+          Ch(n2ip(b + 1), "다음 서브넷의 네트워크 주소입니다."),
+          Ch(n2ip(n), "이 서브넷의 네트워크 주소입니다."),
+          Ch(n2ip(bc(n, 24)), "/24(기본 C Class 마스크)로 계산한 브로드캐스트입니다.")] };
+    } },
+    { id: "lastip", name: "사용 가능한 마지막 IP", ref: "1과목 46번", gen() {
+      const p = examPrefix(), n = net(randIP(), p), b = bc(n, p);
+      return { q: `네트워크 주소가 '${n2ip(n)}'이며, 서브넷 마스크가 '${cm(p)}'인 네트워크가 있다. 이 네트워크에서 사용 가능한 마지막 IP 주소는?`,
+        core: `/${p} → ${n2ip(n)} ~ ${n2ip(b)}. 브로드캐스트(${n2ip(b)}) 바로 앞이 마지막 사용 가능 주소 → ${n2ip(b - 1)}.`,
+        ok: Ch(n2ip(b - 1), "브로드캐스트 주소 바로 앞 주소입니다."),
+        cands: [Ch(n2ip(b), "브로드캐스트 주소라 호스트에 줄 수 없습니다."),
+          Ch(n2ip(n + 1), "사용 가능한 첫 번째 주소입니다."),
+          Ch(n2ip(b + 1), "다음 서브넷의 네트워크 주소입니다."),
+          Ch(n2ip(bc(n, 24) - 1), "/24로 계산한 마지막 주소입니다.")] };
+    } },
+    { id: "cls", name: "IP Class 판별", ref: "1과목 3·16번", gen() {
+      const c = pick(["A", "B", "C", "C", "B", "D", "E"]), ip = ipIn(c), a = oct(ip)[0];
+      const bin = Math.random() < 0.5;
+      const opts = c === "E" ? ["B", "C", "D", "E"] : ["A", "B", "C", "D"];
+      const why = x => `첫 옥텟 ${CLS[x][0]} ~ ${CLS[x][1]}, 앞 비트 '${CLS[x][2]}'${x === "D" ? "(멀티캐스트)" : x === "E" ? "(연구용)" : ""}입니다.`;
+      return { q: bin ? `IP Address '${oct(ip).map(b8).join(".")}'가 속한 Class는?` : `IP Address '${n2ip(ip)}'가 속한 Class는?`,
+        core: `첫 옥텟 ${a} = ${b8(a)} → 앞 비트 '${CLS[c][2]}' → ${c} Class(${CLS[c][0]} ~ ${CLS[c][1]}).`,
+        ok: Ch(`${c} Class`, why(c)), cands: opts.filter(x => x !== c).map(x => Ch(`${x} Class`, why(x))), keep: opts.map(x => `${x} Class`) };
+    } },
+    { id: "valid", name: "유효한 Class 주소", ref: "1과목 11번", gen() {
+      const c = pick(["A", "B", "C", "C"]), others = ["A", "B", "C"].filter(x => x !== c);
+      const bad = oct(ipIn(c)); const bi = rnd(1, 3); bad[bi] = rnd(256, 299);
+      return { q: `${c} Class에서 유효한 IP Address는?`,
+        core: `${c} Class의 첫 옥텟 범위는 ${CLS[c][0]} ~ ${CLS[c][1]}이고, 모든 옥텟은 0 ~ 255여야 합니다.`,
+        ok: Ch(n2ip(ipIn(c)), `첫 옥텟이 ${CLS[c][0]} ~ ${CLS[c][1]}이고 나머지 옥텟도 유효합니다.`),
+        cands: [...others.map(x => { const ip = ipIn(x); return Ch(n2ip(ip), `첫 옥텟 ${oct(ip)[0]} → ${x} Class입니다.`); }),
+          Ch(bad.join("."), `옥텟 값 ${bad[bi]}은 0 ~ 255를 벗어나 올바른 주소가 아닙니다.`)] };
+    } },
+    { id: "diffcls", name: "Class가 다른 주소", ref: "1과목 31번", gen() {
+      const c = pick(["A", "B", "C"]);
+      const odd = { A: ["B"], B: ["A", "C"], C: ["B", "D"] }[c];
+      const oc = pick(odd);
+      const edge = x => { const [lo, hi] = CLS[x]; const a = Math.random() < 0.5 ? rnd(lo, lo + 8) : rnd(hi - 8, hi); return a === 127 ? 126 : a; };
+      const mk = x => { const a = edge(x); return ipOf(a, rnd(0, 255), rnd(0, 255), rnd(1, 254)); };
+      const odIp = mk(oc);
+      return { q: "IP Address 중 Class가 다른 주소는?",
+        core: `첫 옥텟 범위: A 1 ~ 126, B 128 ~ 191, C 192 ~ 223, D 224 ~ 239. 나머지 셋은 ${c} Class, 하나만 ${oc} Class입니다.`,
+        ok: Ch(n2ip(odIp), `첫 옥텟 ${oct(odIp)[0]} → ${oc} Class입니다.`),
+        cands: [0, 1, 2, 3, 4].map(() => { const ip = mk(c); return Ch(n2ip(ip), `첫 옥텟 ${oct(ip)[0]} → ${c} Class입니다.`); }) };
+    } },
+    { id: "private", name: "사설 IP 판별", ref: "1과목 119·159번", gen() {
+      const core = "사설 IP 대역: 10.0.0.0/8, 172.16.0.0/12(172.16 ~ 172.31), 192.168.0.0/16.";
+      if (Math.random() < 0.6) {
+        const pr = PRIV.map(f => f());
+        return { q: pick(["다음 중 사설 IP 주소(Private address) 대역에 해당하지 않는 것은?", "다음 중 사설 IP 주소로 옳지 않은 것은?"]), core,
+          ok: nearPublic(), cands: pr };
+      }
+      return { q: "다음 중 사설 IP 주소에 해당하는 것은?", core, ok: pick(PRIV)(), cands: [nearPublic(), nearPublic(), nearPublic(), nearPublic(), nearPublic()] };
+    } },
+    { id: "samenet", name: "같은 네트워크의 호스트", ref: "기출 유형 응용", gen() {
+      const p = Math.random() < 0.8 ? rnd(25, 29) : rnd(20, 23), ip = randHostIP(p), n = net(ip, p), b = bc(ip, p), size = Math.pow(2, 32 - p);
+      let h; do { h = n + rnd(1, size - 2); } while (h === ip);
+      const nx = n + size + rnd(1, size - 2);
+      return { q: `IP Address가 '${n2ip(ip)}/${p}'인 호스트와 같은 네트워크에 속하면서 호스트에 할당할 수 있는 주소는?`,
+        core: `/${p} → 블록 크기 ${blkInfo(ip, p).blk}, ${n2ip(ip)}의 서브넷은 ${n2ip(n)} ~ ${n2ip(b)}. 호스트에 줄 수 있는 주소는 ${n2ip(n + 1)} ~ ${n2ip(b - 1)}.`,
+        ok: Ch(n2ip(h), `${n2ip(n)} ~ ${n2ip(b)} 범위 안의 호스트 주소입니다.`),
+        cands: [Ch(n2ip(n), "같은 서브넷이지만 네트워크 주소라 호스트에 할당할 수 없습니다."),
+          Ch(n2ip(b), "같은 서브넷이지만 브로드캐스트 주소라 호스트에 할당할 수 없습니다."),
+          Ch(n2ip(nx), `다음 서브넷(${n2ip(n + size)} ~ ${n2ip(n + 2 * size - 1)})에 속합니다.`),
+          n >= size ? Ch(n2ip(n - size + rnd(1, size - 2)), `앞 서브넷(${n2ip(n - size)} ~ ${n2ip(n - 1)})에 속합니다.`) : null] };
+    } },
+    { id: "cidr", name: "CIDR 표기 ↔ 마스크", ref: "기출 유형 응용", gen() {
+      const p = rnd(17, 30), o = oct(maskN(p));
+      const bits = o.map(v => b8(v).split("").filter(x => x === "1").length);
+      const core = `${cm(p)} → 옥텟별 1 비트 수 ${bits.join(" + ")} = ${p} → /${p}.`;
+      if (Math.random() < 0.5) {
+        return { q: `서브넷 마스크 '${cm(p)}'를 CIDR(/접두사) 표기로 나타낸 것은?`, core,
+          ok: Ch(`/${p}`, `1이 ${p}개입니다.`),
+          cands: [Ch(`/${p - 1}`, `/${p - 1} = ${cm(p - 1)}입니다.`), p < 30 ? Ch(`/${p + 1}`, `/${p + 1} = ${cm(p + 1)}입니다.`) : null,
+            Ch(`/${32 - p}`, "호스트 비트(0) 수를 센 값입니다."), Ch(`/${p - 2}`, `/${p - 2} = ${cm(p - 2)}입니다.`)] };
+      }
+      return { q: `'/${p}'와 같은 서브넷 마스크는?`, core,
+        ok: Ch(cm(p), `앞에서부터 1이 ${p}개인 마스크입니다.`),
+        cands: [Ch(cm(p - 1), `/${p - 1}의 마스크입니다.`), p < 30 ? Ch(cm(p + 1), `/${p + 1}의 마스크입니다.`) : null,
+          Ch(n2ip(wild(p)), "와일드카드 마스크(서브넷 마스크를 뒤집은 값)입니다."), Ch(cm(p - 2), `/${p - 2}의 마스크입니다.`)] };
+    } },
+    { id: "wild", name: "와일드카드 마스크", ref: "실기(라우터) 응용", gen() {
+      const p = Math.random() < 0.75 ? rnd(24, 30) : rnd(16, 23), n = net(randIP(), p), I = blkInfo(n, p);
+      const ospf = Math.random() < 0.5;
+      return { q: ospf ? `라우터에서 OSPF로 '${n2ip(n)}/${p}' 대역을 광고하려 한다. 'network ${n2ip(n)} ( ? ) area 0'의 괄호에 들어갈 값은?`
+          : `확장 ACL에서 출발지를 '${n2ip(n)}/${p}' 대역 전체로 지정할 때 'access-list 100 permit ip ${n2ip(n)} ( ? ) any'의 괄호에 들어갈 값은?`,
+        core: `와일드카드 = 255.255.255.255 − 서브넷 마스크 = 255.255.255.255 − ${cm(p)} = ${n2ip(wild(p))}.`,
+        ok: Ch(n2ip(wild(p)), "서브넷 마스크의 0과 1을 뒤집은 와일드카드 마스크입니다."),
+        cands: [Ch(cm(p), "서브넷 마스크입니다. OSPF·ACL에는 이를 뒤집은 와일드카드를 씁니다."),
+          p < 30 ? Ch(n2ip(wild(p + 1)), `/${p + 1}의 와일드카드라 대역의 절반만 지정합니다.`) : null,
+          Ch(n2ip(wild(p - 1)), `/${p - 1}의 와일드카드라 대역을 두 배로 넓게 지정합니다.`),
+          I.k === 3 ? Ch(`0.0.0.${I.blk}`, `블록 크기(${I.blk})를 그대로 쓴 값입니다. 와일드카드는 블록 크기 − 1입니다.`) : null] };
+    } },
+    { id: "summary", name: "경로 요약(슈퍼넷팅)", ref: "기출 유형 응용", gen() {
+      const k = rnd(1, 3), cnt = Math.pow(2, k), x = rnd(0, 256 / cnt - 1) * cnt;
+      const a = Math.random() < 0.6 ? [192, 168] : [172, rnd(16, 31)];
+      const pre = `${a[0]}.${a[1]}`;
+      const list = k === 1 ? `'${pre}.${x}.0/24'와 '${pre}.${x + 1}.0/24'` : `'${pre}.${x}.0/24'부터 '${pre}.${x + cnt - 1}.0/24'까지 ${cnt}개 네트워크`;
+      return { q: `${list}를 하나의 경로로 요약(슈퍼넷팅)한 것으로 가장 알맞은 것은?`,
+        core: `${cnt}개 = 2${sup(k)} → 셋째 옥텟 ${x}(${b8(x)}) ~ ${x + cnt - 1}(${b8(x + cnt - 1)})의 공통 비트는 앞 ${8 - k}개 → /24 − ${k} = /${24 - k}.`,
+        ok: Ch(`${pre}.${x}.0/${24 - k}`, `${pre}.${x}.0 ~ ${pre}.${x + cnt - 1}.255를 정확히 묶습니다.`),
+        cands: [Ch(`${pre}.${x}.0/${24 - k + 1}`, `절반(${cnt / 2}개)만 포함합니다.`),
+          Ch(`${pre}.${x}.0/${24 - k - 1}`, `${cnt * 2}개 네트워크를 묶어 다른 대역까지 포함합니다.`),
+          Ch(`${pre}.${x}.0/24`, "첫 네트워크 하나만 나타냅니다."),
+          x + cnt <= 255 ? Ch(`${pre}.${x + cnt}.0/${24 - k}`, "다음 묶음을 나타내는 다른 범위입니다.") : null] };
+    } },
+    { id: "concept", name: "서브넷 마스크 설명", ref: "1과목 17·32·115·141번", gen() {
+      const sh = a => a.slice().sort(() => Math.random() - 0.5);
+      if (Math.random() < 0.65) {
+        const f = pick(CONCEPT_F), ts = sh(CONCEPT_T).slice(0, 3);
+        return { q: "서브넷 마스크에 대한 설명으로 옳지 않은 것은?", core: "기본 마스크: A = 255.0.0.0, B = 255.255.0.0, C = 255.255.255.0. 마스크는 앞에서부터 1이 이어지고, 1 부분이 Network ID입니다.",
+          ok: Ch(f[0], "틀린 설명: " + f[1]), cands: ts.map(t => Ch(t[0], "맞는 설명: " + t[1])) };
+      }
+      const t = pick(CONCEPT_T), fs = sh(CONCEPT_F).slice(0, 3);
+      return { q: "서브넷 마스크에 대한 설명으로 옳은 것은?", core: "기본 마스크: A = 255.0.0.0, B = 255.255.0.0, C = 255.255.255.0. 마스크는 앞에서부터 1이 이어지고, 1 부분이 Network ID입니다.",
+        ok: Ch(t[0], "맞는 설명: " + t[1]), cands: fs.map(f => Ch(f[0], "틀린 설명: " + f[1])) };
+    } }
+  ];
+  const EXAM_BY = id => EXAM.find(e => e.id === id);
+
+  // 보기 4개로 다듬기: 중복 없애고 섞기. 보기 순서가 고정인 유형(keep)은 그 순서대로
+  function buildExam(type) {
+    for (let tries = 0; tries < 40; tries++) {
+      const r = type.gen();
+      const seen = new Set([r.ok.t]), list = [r.ok];
+      for (const c of r.cands) if (c && !seen.has(c.t) && list.length < 4) { seen.add(c.t); list.push(c); }
+      if (list.length < 4) continue;
+      let choices;
+      if (r.keep) choices = r.keep.map(t => list.find(c => c.t === t)).filter(Boolean);
+      else choices = list.slice().sort(() => Math.random() - 0.5);
+      if (choices.length !== 4) continue;
+      return { type: type.id, q: r.q, core: r.core, ref: type.ref, choices, ans: choices.indexOf(r.ok) };
+    }
+    throw new Error("문제 생성 실패: " + type.id);
+  }
+
+  // ---------- 예상 문제 화면 ----------
+  const NUMS = ["①", "②", "③", "④"];
+  let ex = LS.get("subnetLab.exam", {});
+  ex = Object.assign({ sel: [], n: 10, best: 0, stat: {}, runs: 0 }, ex);
+  ex.sel = (ex.sel || []).filter(id => EXAM_BY(id));
+  let run = null;   // { items:[{p, pick}], i, types }
+  const selTypes = () => ex.sel.length ? ex.sel : EXAM.map(e => e.id);
+  const saveEx = () => LS.set("subnetLab.exam", ex);
+
+  function renderExamSide() {
+    const tasks = $("#tasks");
+    tasks.innerHTML = `<h2>출제 유형 <span class="small">(누르면 켜고 끔 · 아무것도 안 고르면 전체)</span></h2>` + EXAM.map(e => {
+      const s = ex.stat[e.id], on = ex.sel.includes(e.id);
+      const pct = s && s.t ? Math.round(s.r / s.t * 100) : null;
+      return `<button class="task${on ? " on" : ""}" data-x="${e.id}" aria-pressed="${on}">
+        <span class="no">${on ? "✓" : ""}</span><span class="nm">${e.name}</span>
+        <span class="small muted">${pct === null ? "—" : pct + "%"}</span></button>`;
+    }).join("");
+    $("#prog").textContent = ex.best ? `최고 ${ex.best}점` : "예상 문제";
+  }
+
+  function startRun(types) {
+    const order = [];
+    let bag = [];
+    while (order.length < ex.n) {
+      if (!bag.length) bag = types.slice().sort(() => Math.random() - 0.5);
+      let i = bag.findIndex(t => t !== order[order.length - 1]);
+      if (i < 0) i = 0;
+      order.push(bag.splice(i, 1)[0]);
+    }
+    run = { items: order.map(id => ({ p: buildExam(EXAM_BY(id)), pick: null })), i: 0, types };
+    renderExamQ();
+  }
+
+  function renderExamSetup() {
+    document.body.classList.remove("running");
+    const n = selTypes().length;
+    $("#stage").innerHTML = `
+      <div class="qhead"><h2>예상 문제</h2></div>
+      <p class="muted">네트워크관리사 2급 필기에 나온 서브넷·IP 주소 문제 유형을 본떠, 풀 때마다 숫자를 바꿔 새로 만드는 4지선다 문제입니다.
+        보기마다 왜 맞고 틀리는지 풀이가 붙습니다.</p>
+      <div class="field"><label>문항 수</label><div class="choices" id="exN">${[10, 20, 30].map(k => `<button type="button" data-n="${k}" class="${ex.n === k ? "sel" : ""}">${k}문제</button>`).join("")}</div></div>
+      <div class="field" style="margin-top:10px"><label>출제 유형</label><div>${ex.sel.length ? `고른 유형 ${n}개` : `전체 ${n}개 유형 섞어서`} <span class="small muted">· 왼쪽(휴대폰은 위) 목록에서 고르기</span></div></div>
+      ${ex.best ? `<p class="small muted">최고 점수 ${ex.best}점 · 응시 ${ex.runs}회</p>` : ""}
+      <div class="actions"><button class="btn pri" id="exGo">시작하기</button>${ex.sel.length ? `<button class="btn" id="exAll">전체 유형으로</button>` : ""}</div>`;
+    document.querySelectorAll("#exN button").forEach(b => b.onclick = () => { ex.n = +b.dataset.n; saveEx(); renderExamSetup(); });
+    $("#exGo").onclick = () => startRun(selTypes());
+    if ($("#exAll")) $("#exAll").onclick = () => { ex.sel = []; saveEx(); renderExamSide(); renderExamSetup(); };
+  }
+
+  function renderExamQ() {
+    document.body.classList.add("running");
+    const it = run.items[run.i], p = it.p, T = EXAM_BY(p.type);
+    const right = run.items.filter(x => x.pick !== null && x.pick === x.p.ans).length;
+    const doneN = run.items.filter(x => x.pick !== null).length;
+    $("#stage").innerHTML = `
+      <div class="qhead"><span class="pill">예상 문제 ${run.i + 1} / ${run.items.length}</span><h2>${T.name}</h2><span class="sp"></span>
+        <span class="small muted">맞힘 ${right} / ${doneN}</span></div>
+      <div class="q">${p.q}</div>
+      <div class="mc" id="mc">${p.choices.map((c, i) => `<button type="button" data-i="${i}"><b>${NUMS[i]}</b><span>${c.t}</span></button>`).join("")}</div>
+      <div id="res"></div>
+      <div class="actions"><button class="btn" id="exQuit">그만 풀고 결과 보기</button></div>`;
+    document.querySelectorAll("#mc button").forEach(b => b.onclick = () => answerExam(+b.dataset.i));
+    $("#exQuit").onclick = () => { run.items = run.items.filter(x => x.pick !== null); if (run.items.length) renderExamResult(); else { run = null; renderExamSetup(); } };
+  }
+
+  function answerExam(i) {
+    const it = run.items[run.i];
+    if (it.pick !== null) return;
+    it.pick = i;
+    const p = it.p, ok = i === p.ans;
+    const s = ex.stat[p.type] || (ex.stat[p.type] = { r: 0, t: 0 });
+    s.t++; if (ok) s.r++; saveEx();
+    document.querySelectorAll("#mc button").forEach((b, j) => {
+      b.disabled = true;
+      if (j === p.ans) b.classList.add("right"); else if (j === i) b.classList.add("wrong");
+    });
+    const last = run.i === run.items.length - 1;
+    $("#res").innerHTML = `<div class="result ${ok ? "ok" : "ng"}"><b class="t">${ok ? "정답" : `틀렸습니다 · 정답 ${NUMS[p.ans]}`}</b>
+      ${examExplHTML(p)}</div>
+      <div class="actions"><button class="btn pri" id="exNext">${last ? "결과 보기" : "다음 문제"}</button></div>`;
+    $("#exQuit").parentNode.remove();
+    $("#exNext").onclick = nextExam;
+    $("#exNext").focus();
+    renderExamSide();
+  }
+  const examExplHTML = p => `<div class="expl"><p style="margin:0 0 6px">${p.core}</p>
+      <ul class="why">${p.choices.map((c, j) => `<li class="${j === p.ans ? "a" : ""}"><b>${NUMS[j]}</b> ${c.t}${j === p.ans ? " <b>(정답)</b>" : ""}<span class="wy">${c.why}</span></li>`).join("")}</ul>
+      <p class="small muted" style="margin:8px 0 0">${/^1과목/.test(p.ref) ? `비슷한 기출: 네트워크관리사 2급 ${p.ref}` : p.ref} · 숫자를 바꿔 자동으로 만든 예상 문제</p></div>`;
+  function nextExam() {
+    if (run.i < run.items.length - 1) { run.i++; renderExamQ(); $("#stage").scrollIntoView({ block: "start" }); }
+    else renderExamResult();
+  }
+
+  function renderExamResult() {
+    document.body.classList.remove("running");
+    const items = run.items, n = items.length, right = items.filter(x => x.pick === x.p.ans).length;
+    const score = Math.round(right / n * 100);
+    ex.runs++; if (n >= 10 && score > ex.best) ex.best = score; saveEx();
+    const by = {};
+    items.forEach(x => { const b = by[x.p.type] || (by[x.p.type] = { r: 0, t: 0 }); b.t++; if (x.pick === x.p.ans) b.r++; });
+    const wrongTypes = Object.keys(by).filter(k => by[k].r < by[k].t);
+    const wrongs = items.map((x, i) => ({ x, i })).filter(o => o.x.pick !== o.x.p.ans);
+    $("#stage").innerHTML = `
+      <div class="qhead"><h2>결과</h2><span class="sp"></span><span class="pill">${n}문제</span></div>
+      <p class="score"><b>${score}</b>점 <span class="muted">(${right} / ${n})</span>${score >= 60 ? ` <span class="pass">합격선 60점 이상</span>` : ` <span class="fail">합격선 60점 미만</span>`}</p>
+      ${n < 10 ? `<p class="small muted">10문제 미만으로 끝낸 시험은 최고 점수에 넣지 않습니다.</p>` : ""}
+      <div class="tbl-wrap"><table><tr><th>유형</th><th>맞힘</th></tr>
+        ${Object.keys(by).map(k => `<tr><td>${EXAM_BY(k).name}</td><td>${by[k].r} / ${by[k].t}${by[k].r < by[k].t ? " ✗" : ""}</td></tr>`).join("")}</table></div>
+      ${wrongs.length ? `<h3 style="font-size:15px;margin:16px 0 6px">틀린 문제 다시 보기</h3>` + wrongs.map(({ x, i }) => `
+        <details class="wrongq"><summary>${i + 1}번 · ${EXAM_BY(x.p.type).name} · 고른 답 ${NUMS[x.pick]} / 정답 ${NUMS[x.p.ans]}</summary>
+          <div class="q" style="font-size:15px;margin:8px 0">${x.p.q}</div>${examExplHTML(x.p)}</details>`).join("") : `<p class="done-banner">모두 맞혔습니다 🎉</p>`}
+      <div class="actions">
+        <button class="btn pri" id="exAgain">같은 설정으로 다시</button>
+        ${wrongTypes.length ? `<button class="btn" id="exWrong">틀린 유형만 ${ex.n}문제</button>` : ""}
+        <button class="btn" id="exSetup">설정으로</button>
+      </div>`;
+    const types = run.types;
+    $("#exAgain").onclick = () => startRun(types);
+    if ($("#exWrong")) $("#exWrong").onclick = () => startRun(wrongTypes);
+    $("#exSetup").onclick = () => { run = null; renderExamSetup(); };
+    renderExamSide();
+  }
+
+  // ---------- 모드 ----------
+  function setMode(m) {
+    cfg.mode = m; LS.set("subnetLab.settings", cfg);
+    document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+    $("#lvSeg").hidden = m === "exam";
+    $("#sub").textContent = m === "exam" ? "기출 유형을 본뜬 4지선다 예상 문제 · 풀 때마다 숫자가 바뀝니다" : "문제가 매번 새로 만들어집니다. 과제마다 연속 5문제를 맞히면 완료";
+    if (m === "exam") { renderExamSide(); if (run) renderExamQ(); else renderExamSetup(); }
+    else { document.body.classList.remove("running"); renderTasks(); newProblem(); }
+  }
+
   // ---------- 시작 ----------
   $("#t24").innerHTML = [24, 25, 26, 27, 28, 29, 30].map(p =>
     `<tr><td class="mono">/${p}</td><td class="mono">${n2ip(maskN(p))}</td><td>${Math.pow(2, 32 - p)}</td><td>${hosts(p)}</td><td>${Math.pow(2, p - 24)}</td><td class="mono">${n2ip(wild(p))}</td></tr>`).join("");
   $("#tasks").addEventListener("click", e => {
     const b = e.target.closest(".task"); if (!b) return;
+    if (b.dataset.x) {
+      const id = b.dataset.x, i = ex.sel.indexOf(id);
+      if (i < 0) ex.sel.push(id); else ex.sel.splice(i, 1);
+      saveEx(); renderExamSide(); if (!run) renderExamSetup();
+      return;
+    }
     cfg.cur = b.dataset.id; LS.set("subnetLab.settings", cfg);
     renderTasks(); newProblem();
     if (matchMedia("(max-width:820px)").matches) $("#stage").scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => { if (cfg.mode !== b.dataset.mode) setMode(b.dataset.mode); });
+  document.querySelectorAll("#lvSeg button").forEach(b => b.onclick = () => {
     cfg.lv = b.dataset.lv; LS.set("subnetLab.settings", cfg); renderTasks(); newProblem();
   });
   document.addEventListener("keydown", e => {
+    if (cfg.mode === "exam") {
+      if (!run || e.ctrlKey || e.metaKey || e.altKey) return;
+      const it = run.items[run.i];
+      if (it && it.pick === null && /^[1-4]$/.test(e.key)) { e.preventDefault(); answerExam(+e.key - 1); }
+      return;
+    }
     if (e.key === "Enter" && cur && cur.graded && document.activeElement.tagName !== "BUTTON" && document.activeElement.tagName !== "INPUT") newProblem();
   });
   if (!TASKS.some(t => t.id === cfg.cur)) cfg.cur = "p2m";
-  renderTasks();
-  newProblem();
-  window.__subnet = { TASKS, parseIP, parsePrefix, parseNum, n2ip, maskN, net, bc, check };
+  setMode(cfg.mode === "exam" ? "exam" : "drill");
+  window.__subnet = { EXAM, buildExam, TASKS, parseIP, parsePrefix, parseNum, n2ip, maskN, net, bc, check };
 })();
 </script>
 </body>

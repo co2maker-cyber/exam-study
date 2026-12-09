@@ -923,8 +923,7 @@
     const isNet = gsubj() !== "aws";
     const GT = {
       aws: { intro: "기출에 나온 AWS 용어", ex: "예: Kinesis, 서브넷, NAT 게이트웨이", q: "표에서 검색 (예: S3, 캐시, 라이선스)" },
-      net2: { intro: "네트워크관리사 용어(라우팅·RIP·OSPF·서브넷·DHCP 등)", ex: "예: VRRP, 서브넷, 스위칭 허브", q: "표에서 검색 (예: OSPF, 224.0.0.5, AD)" },
-      ict: { intro: "정보통신 유지보수 용어(고시·설비·도면·광통신·이동통신)", ex: "예: OTDR, 헤드엔드, 계통도", q: "표에서 검색 (예: 성능점검, PON, RSRP)" }
+      net2: { intro: "네트워크관리사 용어(라우팅·RIP·OSPF·서브넷·DHCP 등)", ex: "예: VRRP, 서브넷, 스위칭 허브", q: "표에서 검색 (예: OSPF, 224.0.0.5, AD)" }
     }[gsubj()] || {};
     const baseN = terms.filter(g => !g.custom).length, mineN = terms.length - baseN;
     app.innerHTML = `
@@ -1069,12 +1068,12 @@
         ${local.length ? `<div class="lk-block"><div class="lk-title">📘 용어 표에 있어요</div>
           ${local.map(g => `<div class="lk-item"><b>${esc(g.term)}</b> <span class="muted">${esc(g.ko)}</span><div>${esc(g.meaning)}</div>
             <button class="link lk-show" data-term="${esc(g.term)}">표에서 보기</button></div>`).join("")}</div>` : ""}
-        ${snippets.length ? `<div class="lk-block"><div class="lk-title">📝 ${gsubj() === "ict" ? "예상문제" : "기출"} 해설에서 찾았어요 ${qCount ? `<span class="muted">(문제·보기 ${qCount}곳에 등장)</span>` : ""}</div>
+        ${snippets.length ? `<div class="lk-block"><div class="lk-title">📝 기출 해설에서 찾았어요 ${qCount ? `<span class="muted">(문제·보기 ${qCount}곳에 등장)</span>` : ""}</div>
           ${snippets.map((s, i) => `<div class="lk-item">${s.no ? `<span class="tag">원본 ${s.no}번</span> ` : ""}${esc(s.text)} <button class="link lk-snip" data-i="${i}">이 문장 사용</button></div>`).join("")}</div>` : ""}
         <div class="lk-block" id="lkWiki"><div class="lk-title">🌐 위키백과</div><div class="muted">찾는 중…</div></div>
         <div class="lk-links muted">더 찾아보기:
           ${isNet ? "" : `<a href="https://docs.aws.amazon.com/search/doc-search.html?searchPath=documentation&searchQuery=${enc}" target="_blank" rel="noopener">AWS 공식 문서 ↗</a> ·`}
-          <a href="https://www.google.com/search?q=${encodeURIComponent(({ aws: "AWS ", net2: "네트워크 ", ict: "정보통신 " }[gsubj()] || "") + word)}" target="_blank" rel="noopener">Google ↗</a>
+          <a href="https://www.google.com/search?q=${encodeURIComponent(({ aws: "AWS ", net2: "네트워크 " }[gsubj()] || "") + word)}" target="_blank" rel="noopener">Google ↗</a>
         </div>
         <div id="lkEditor"></div>`;
 
@@ -1172,7 +1171,7 @@
     { href: "linux/", icon: "🐧", name: "리눅스 서버 실습장", key: "lxlab.done", total: 21,
       desc: "CentOS 7 터미널 · 권한·사용자, ifcfg·nmcli, systemctl·firewalld, SSH·httpd, yum·rpm, mount·fstab, cron, vi" },
     { href: "subnet/", icon: "🧮", name: "서브넷 마스크 연습장", key: "subnetLab.done", total: 12,
-      desc: "매번 새로 나오는 계산 문제 · 클래스·사설 IP, 접두사↔마스크, 와일드카드, 호스트·서브넷 수, 네트워크·브로드캐스트 주소, 주소 범위, n번째 서브넷" }
+      desc: "계산 연습 12과제 + 기출형 4지선다 예상 문제(16유형) · 클래스·사설 IP, 접두사↔마스크, 와일드카드, 호스트·서브넷 수, 네트워크·브로드캐스트 주소, 주소 범위, n번째 서브넷" }
   ];
   function labDone(l) {
     try {
