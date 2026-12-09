@@ -923,7 +923,8 @@
     const isNet = gsubj() !== "aws";
     const GT = {
       aws: { intro: "기출에 나온 AWS 용어", ex: "예: Kinesis, 서브넷, NAT 게이트웨이", q: "표에서 검색 (예: S3, 캐시, 라이선스)" },
-      net2: { intro: "네트워크관리사 용어(라우팅·RIP·OSPF·서브넷·DHCP 등)", ex: "예: VRRP, 서브넷, 스위칭 허브", q: "표에서 검색 (예: OSPF, 224.0.0.5, AD)" }
+      net2: { intro: "네트워크관리사 용어(라우팅·RIP·OSPF·서브넷·DHCP 등)", ex: "예: VRRP, 서브넷, 스위칭 허브", q: "표에서 검색 (예: OSPF, 224.0.0.5, AD)" },
+      ecc: { intro: "전자회로컴퓨터실습 용어(CAD·보드·부품·회로 기초·아두이노 코드·측정)", ex: "예: 풀업 저항, 브레드보드", q: "표에서 검색 (예: MCU, 옴의 법칙, 병렬)" }
     }[gsubj()] || {};
     const baseN = terms.filter(g => !g.custom).length, mineN = terms.length - baseN;
     app.innerHTML = `
@@ -1068,12 +1069,12 @@
         ${local.length ? `<div class="lk-block"><div class="lk-title">📘 용어 표에 있어요</div>
           ${local.map(g => `<div class="lk-item"><b>${esc(g.term)}</b> <span class="muted">${esc(g.ko)}</span><div>${esc(g.meaning)}</div>
             <button class="link lk-show" data-term="${esc(g.term)}">표에서 보기</button></div>`).join("")}</div>` : ""}
-        ${snippets.length ? `<div class="lk-block"><div class="lk-title">📝 기출 해설에서 찾았어요 ${qCount ? `<span class="muted">(문제·보기 ${qCount}곳에 등장)</span>` : ""}</div>
+        ${snippets.length ? `<div class="lk-block"><div class="lk-title">📝 ${gsubj() === "ecc" ? "예상문제" : "기출"} 해설에서 찾았어요 ${qCount ? `<span class="muted">(문제·보기 ${qCount}곳에 등장)</span>` : ""}</div>
           ${snippets.map((s, i) => `<div class="lk-item">${s.no ? `<span class="tag">원본 ${s.no}번</span> ` : ""}${esc(s.text)} <button class="link lk-snip" data-i="${i}">이 문장 사용</button></div>`).join("")}</div>` : ""}
         <div class="lk-block" id="lkWiki"><div class="lk-title">🌐 위키백과</div><div class="muted">찾는 중…</div></div>
         <div class="lk-links muted">더 찾아보기:
           ${isNet ? "" : `<a href="https://docs.aws.amazon.com/search/doc-search.html?searchPath=documentation&searchQuery=${enc}" target="_blank" rel="noopener">AWS 공식 문서 ↗</a> ·`}
-          <a href="https://www.google.com/search?q=${encodeURIComponent(({ aws: "AWS ", net2: "네트워크 " }[gsubj()] || "") + word)}" target="_blank" rel="noopener">Google ↗</a>
+          <a href="https://www.google.com/search?q=${encodeURIComponent(({ aws: "AWS ", net2: "네트워크 ", ecc: "전자회로 " }[gsubj()] || "") + word)}" target="_blank" rel="noopener">Google ↗</a>
         </div>
         <div id="lkEditor"></div>`;
 

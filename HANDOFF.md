@@ -1,7 +1,7 @@
 # HANDOFF — 기출 반복 학습 사이트 (2026-11-24)
 
 ## 목표
-- GitHub Pages 정적 학습 사이트: AWS CLF-C02 191 + 네트워크관리사 2급 450 풀이, 학습 연구 기반 복습, 실기 실습장
+- GitHub Pages 정적 학습 사이트: AWS CLF-C02 191 + 네트워크관리사 2급 450 + 전자회로컴퓨터실습 104(예상문제) 풀이, 학습 연구 기반 복습, 실기 실습장
 
 ## 현황
 ✓ 배포: https://co2maker-cyber.github.io/exam-study/ (repo co2maker-cyber/exam-study, main, 최신 a65a922, Pages success)
@@ -10,6 +10,7 @@
 ✓ 학습 엔진 개편(app.js): 간격 반복 IV=[0,1,3,7,16,35,80]일, 오늘의 학습(plan()), 확신도(확실/애매/찍음), 착각 교정(hyper), 연속 재학습(RELEARN_GAP=4), 교차 학습(interleave), 먼저 떠올리기, 학습 원리 페이지(renderScience, 논문 16편)
 ✓ 힌트(useHint: 오답 지우기×2 → 핵심 단서 clueText), 채점 후 보기별 이유(parseExpl, whyHTML)
 ✓ 서브넷 연습장(subnet/): 계산 과제 12개 + 예상 문제 모드(EXAM 16유형, 4지선다, 저장 키 subnetLab.done·stats·settings·exam)
+✓ 전자회로컴퓨터실습 과목(category "ecc", addEcc): data/ecc-1.js(1~3주차 51)·ecc-2.js(4~5주차 53), 합계 104, glossary-ecc.js 45개, 정답표-전자회로컴퓨터실습.md. 원본 강의 pdf week1~5(uploads/e26af7ff…/*ecc_week*.pdf). 정답 위치 ①~④ 각 26개로 섞음(미니퀴즈·숫자 오름차순 보기는 원래 순서)
 ✓ 정보통신 유지보수 과목 삭제(2026-12-09, 사용자 지시)
 ✓ 영어 약어 풀이: data/abbr.js(ABBR·ABBR_GROUPS·ABBR_ALIAS, 426항목), abbrHTML/abbrBox, 풀이 전 문제 속 약어만
 ✗ 네트워크관리사 그림 88문항 미추가 — 원본 md가 img/*.png 참조, 그림 파일 미제공(hwpx엔 미리보기만)
@@ -22,7 +23,7 @@
 - 힌트 1개 사용 → 간격 유지, 2개 이상 → guess 처리(다음 날)
 - 오답노트 졸업 = 서로 다른 날 2회 연속 정답
 - 워터마크(multicore-it.com) 그림·IP-MPLS 구성도는 그림 문제에서 제외
-- 스크립트·CSS 주소에 ?v=20261209a 캐시 버전 — 수정 시 index.html에서 버전 올릴 것
+- 스크립트·CSS 주소에 ?v=20261209b 캐시 버전 — 수정 시 index.html에서 버전 올릴 것
 
 ## 이슈/주의
 - 사용자 요청: 결과 보고마다 사이트·router/ 링크 표시, 한국어

@@ -256,7 +256,7 @@ window.ABBR = {
   "HDMI": ["High-Definition Multimedia Interface", "디지털 영상·음성 단자"],
   "HDTV": ["High-Definition Television", "고화질 TV"],
   "UHD": ["Ultra High Definition", "초고화질(4K·8K)"],
-  "BT": ["Broadcasting service (Television)", "ITU-R 방송 TV 권고 시리즈(BT.709 등)"],
+  "BT": ["Bluetooth", "블루투스 — 가까운 기기끼리 저전력으로 주고받는 근거리 무선통신"],
   "ASCII": ["American Standard Code for Information Interchange", "미국 정보 교환 표준 부호 — 7비트 문자 코드"],
   "IPTV": ["Internet Protocol Television", "IP망 TV"],
   "CATV": ["Community Antenna Television / Cable TV", "종합유선방송"],
@@ -313,6 +313,17 @@ window.ABBR = {
   "NAS": ["Network Attached Storage", "네트워크 연결 저장장치"],
   "ITU-R": ["ITU Radiocommunication Sector", "ITU 무선통신 부문"],
 
+  // ── 전자회로·마이크로컨트롤러 ──
+  "CAD": ["Computer-Aided Design", "컴퓨터 지원 설계 — 그리기·계산·검증을 소프트웨어가 도움"],
+  "PCB": ["Printed Circuit Board", "인쇄회로기판 — 부품을 올리고 배선을 새긴 기판"],
+  "MCU": ["Microcontroller Unit", "마이크로컨트롤러 — CPU·메모리·입출력이 한 칩에 든 제어용 컴퓨터"],
+  "MPU": ["Microprocessor Unit", "마이크로프로세서 — 연산만 담당, 메모리·입출력은 별도"],
+  "GND": ["Ground", "접지 — 회로의 (−) 기준점, 전류가 돌아오는 길"],
+  "KVL": ["Kirchhoff's Voltage Law", "키르히호프의 전압 법칙 — 폐회로를 한 바퀴 돌면 전압의 합이 0"],
+  "PWM": ["Pulse Width Modulation", "펄스 폭 변조 — ON/OFF 비율로 밝기·속도를 조절"],
+  "SRAM": ["Static Random Access Memory", "정적 램 — 실행 중 변수를 담는 메모리"],
+  "USB": ["Universal Serial Bus", "범용 직렬 버스 — 보드 연결·전원 공급·코드 업로드"],
+  "ECU": ["Electronic Control Unit", "전자 제어 장치 — 자동차의 엔진·센서 제어 컴퓨터"],
   // ── 서버·운영체제 ──
   "OS": ["Operating System", "운영체제"],
   "CPU": ["Central Processing Unit", "중앙 처리 장치"],
