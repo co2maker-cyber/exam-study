@@ -324,6 +324,10 @@ window.ABBR = {
   "SRAM": ["Static Random Access Memory", "정적 램 — 실행 중 변수를 담는 메모리"],
   "USB": ["Universal Serial Bus", "범용 직렬 버스 — 보드 연결·전원 공급·코드 업로드"],
   "ECU": ["Electronic Control Unit", "전자 제어 장치 — 자동차의 엔진·센서 제어 컴퓨터"],
+  "ARM": ["Advanced RISC Machine", "저전력 RISC 프로세서 설계 — 우노 R4의 RA4M1은 ARM Cortex-M4"],
+  "STA": ["Station", "스테이션 모드 — 보드가 기존 공유기·핫스팟에 접속하는 WiFi 방식"],
+  "SSID": ["Service Set Identifier", "와이파이 네트워크 이름"],
+  "HTML": ["HyperText Markup Language", "웹 페이지를 만드는 문서 형식"],
   // ── 서버·운영체제 ──
   "OS": ["Operating System", "운영체제"],
   "CPU": ["Central Processing Unit", "중앙 처리 장치"],

@@ -15,7 +15,7 @@ window.CATEGORIES = [
   { id: "aws", name: "AWS 클라우드 프랙티셔너", short: "AWS CLF-C02" },
   { id: "net2", name: "네트워크관리사 2급 필기", short: "네트워크관리사 2급" },
   { id: "ecc", name: "전자회로컴퓨터실습", short: "전자회로실습",
-    desc: "2026-2학기 강의자료(1~5주차: OT · CAD와 TinkerCAD · 마이크로컨트롤러 보드 · Blink 회로 · 전압·전류 측정)로 만든 예상문제입니다(기출 아님)." }
+    desc: "2026-2학기 강의자료(1~5주차: OT · CAD · 보드 · Blink · 측정 / 9~15주차: 소리 · 모스부호 SOS · 시리얼 디버깅 · IoT와 WiFi · Arduino IoT Cloud · 스마트 홈 원격 제어 + WiFi 대시보드 실습)로 만든 예상문제입니다(기출 아님)." }
 ];
 window.D1 = "Domain 1 · 클라우드 개념";
 window.D2 = "Domain 2 · 보안 및 규정 준수";
