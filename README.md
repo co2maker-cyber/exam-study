@@ -31,6 +31,7 @@
   - **윈도우 서버 실습장** (`windows/`): Windows Server 2016 관리 도구 화면을 흉내 낸 GUI 시뮬레이터. 과제 21개(TCP/IP, DNS, DHCP, IIS·FTP, Active Directory, 보안 정책, 공유·NTFS, 방화벽, 명령 프롬프트). 자세한 안내는 `windows/README.md`
   - **리눅스 서버 실습장** (`linux/`): CentOS 7 터미널 시뮬레이터. 과제 21개(권한·사용자, ifcfg·nmcli, systemctl·firewalld, SSH·httpd, yum·rpm, tar, mount·fstab, cron, find·grep·awk, vi). 자세한 안내는 `linux/README.md`
   - **서브넷 마스크 연습장** (`subnet/`): 매번 새로 만드는 서브넷 계산 과제 12개(연속 5문제 정답 시 완료)와, 네트워크관리사 2급 필기 기출 유형을 본뜬 4지선다 **예상 문제**(16유형, 10·20·30문제, 보기별 풀이·점수·틀린 유형 다시 풀기). 자세한 안내는 `subnet/README.md`
+- **강의자료 연속 보기** (`slides/`): 전자회로컴퓨터실습 강의 슬라이드 340장(1~5·9·11~15주차 + IoT 실습③)을 주차 경계 없이 이어서 넘겨 봅니다. 한 장씩(←→·스와이프·자동 넘김·전체 화면) / 이어서 스크롤, 묶음 선택(전체·중간 범위·기말 범위·IoT·주차별), 슬라이드 내용 검색, 13~15주차 발표자 노트, 마지막 위치 기억. 홈(전자회로 과목 선택 시)과 전자회로 문제 해설의 「강의자료 보기」 링크로 들어갑니다. 이미지는 `slides/img/<주차>-<쪽>.webp`, 목록·검색 본문은 `slides/decks.js`
 - 학습 기록 백업/불러오기 (기록은 브라우저 localStorage에 저장)
 - 키보드: 숫자키로 선택, Enter로 제출/다음
 

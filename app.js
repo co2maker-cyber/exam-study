@@ -376,6 +376,9 @@
         </details>
       </section>
 
+      ${cat === "ecc" ? `<a class="card sci-link" href="slides/">
+        <span>📽️</span><div><b>강의자료 연속 보기</b><div class="muted small">1~15주차 슬라이드 340장을 한 묶음으로 이어서 넘기기 · 중간/기말 범위 묶음 · 슬라이드 내용 검색</div></div><span class="lab-go">›</span>
+      </a>` : ""}
       <a class="card sci-link" href="#" data-go="science">
         <span>🧠</span><div><b>이 사이트의 학습 원리</b><div class="muted small">인출 연습 · 간격 반복 · 교차 학습 · 확신도와 착각 교정 — 근거 논문 보기</div></div><span class="lab-go">›</span>
       </a>`;
@@ -670,11 +673,20 @@
         ${px ? whyHTML(q, px, given, ok, restAb) : q.explanation ? `<div class="why"><b>💡 이유</b>\n${abbrHTML(q.explanation, restAb)}</div>` : ""}
         ${abbrBox(restAb, "보기·해설 속 약어", quiz.qAb)}
         ${q.seen && q.seen.length ? `<div class="muted seen">🗓 출제: ${esc(q.seen.join(", "))}</div>` : ""}
+        ${slideLink(q)}
         <div class="fb-msgs">${msgs.join("")}</div>
       </div>
       <button class="btn primary block" id="nextBtn" style="margin-top:12px">${last ? "결과 보기" : "다음 문제 →"}</button>`;
     document.getElementById("nextBtn").onclick = next;
     document.getElementById("nextBtn").focus({ preventScroll: true });
+  }
+
+  // 전자회로 문제 → 해당 주차 강의자료 슬라이드
+  function slideLink(q) {
+    if (catOf(q) !== "ecc" || !q.exam) return "";
+    const m = q.exam.match(/^(\d+)주차/);
+    const id = m ? "w" + String(m[1]).padStart(2, "0") : /IoT 실습③/.test(q.exam) ? "iot3" : "";
+    return id ? `<div class="muted small seen">📽️ <a href="slides/#${id}-1">${esc(q.exam.split(" · ")[0])} 강의자료 보기</a></div>` : "";
   }
 
   // 채점 뒤: 내가 고른 보기가 왜 답이 아닌지 → 정답인 이유 → 핵심
